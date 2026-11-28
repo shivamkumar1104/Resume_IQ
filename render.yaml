@@ -1,9 +1,9 @@
 services:
   # ── Backend Web Service (FastAPI) ──────────────────────────────────
   - type: web
-    name: resume-parser-backend
+    name: resumeiq-backend
     runtime: python
-    rootDir: resume_parser/backend
+    rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt && python -m spacy download en_core_web_sm
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
@@ -18,9 +18,9 @@ services:
 
   # ── Frontend Static Site (React + Vite) ────────────────────────────
   - type: web
-    name: resume-parser-frontend
+    name: resumeiq-frontend
     runtime: static
-    rootDir: resume_parser/frontend
+    rootDir: frontend
     plan: free
     buildCommand: npm install && npm run build
     staticPublishPath: dist
@@ -32,6 +32,6 @@ services:
       - key: VITE_API_URL
         fromService:
           type: web
-          name: resume-parser-backend
+          name: resumeiq-backend
           property: host
 

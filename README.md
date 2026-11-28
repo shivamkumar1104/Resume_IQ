@@ -7,32 +7,32 @@ An enterprise-grade AI candidate screening and talent evaluation engine featurin
 ## 📁 Project Structure
 
 ```
-resume_parser/
-├── render.yaml                          # Render 1-click Blueprint deployment file
-├── .gitignore                           # Git ignore rules for node_modules, venv, pycache
-├── docs/                                # Architecture specifications & blueprint documentation
-└── resume_parser/
-    ├── backend/                         # FastAPI Python backend
-    │   ├── app/
-    │   │   ├── main.py                  # FastAPI application with CORS & lifespan
-    │   │   ├── services/
-    │   │   │   ├── ats_engine.py        # 7-point ATS compliance diagnostics
-    │   │   │   ├── ingester.py          # PDF / DOCX text extraction
-    │   │   │   ├── optimizer.py         # Grounded Google X-Y-Z improvement tips
-    │   │   │   ├── parser.py            # Contact & structural entity extractor
-    │   │   │   ├── scorer.py            # Blueprint-weighted fit formula
-    │   │   │   ├── semantic_engine.py   # Semantic similarity (ST / TF-IDF)
-    │   │   │   ├── skill_engine.py      # Universal skill intelligence engine
-    │   │   │   └── template_engine.py   # Company resume template matching
-    │   │   └── schemas/                 # Pydantic request/response schemas
-    │   ├── main.py                      # Uvicorn entry point
-    │   └── requirements.txt             # Python dependencies
-    └── frontend/                        # React (Vite + TailwindCSS)
-        ├── src/
-        │   ├── components/              # UI components & dashboard
-        │   ├── hooks/                   # useScreening custom hook
-        │   └── utils/api.js             # API client
-        └── package.json                 # Frontend dependencies
+ResumeIQ/
+├── backend/                             # FastAPI Python backend
+│   ├── app/
+│   │   ├── main.py                      # FastAPI application with CORS & lifespan
+│   │   ├── services/
+│   │   │   ├── ats_engine.py            # 7-point ATS compliance diagnostics
+│   │   │   ├── ingester.py              # PDF / DOCX text extraction
+│   │   │   ├── optimizer.py             # Grounded Google X-Y-Z improvement tips
+│   │   │   ├── parser.py                # Contact & structural entity extractor
+│   │   │   ├── scorer.py                # Blueprint-weighted fit formula
+│   │   │   ├── semantic_engine.py       # Semantic similarity (ST / TF-IDF)
+│   │   │   ├── skill_engine.py          # Universal skill intelligence engine
+│   │   │   └── template_engine.py       # Company resume template matching
+│   │   └── schemas/                     # Pydantic request/response schemas
+│   ├── main.py                          # Uvicorn entry point
+│   └── requirements.txt                 # Python dependencies
+├── frontend/                            # React (Vite + TailwindCSS)
+│   ├── src/
+│   │   ├── components/                  # UI components & dashboard
+│   │   ├── hooks/                       # useScreening custom hook
+│   │   └── utils/api.js                 # API client
+│   └── package.json                     # Frontend dependencies
+├── docs/                                # Architecture specifications
+├── render.yaml                          # Render deployment blueprint
+├── package.json                         # Root project commands
+└── .gitignore
 ```
 
 ---
@@ -42,7 +42,7 @@ resume_parser/
 ### 1. Backend Setup (FastAPI)
 
 ```bash
-cd resume_parser/backend
+cd backend
 
 # Create and activate virtual environment
 python -m venv venv
@@ -65,7 +65,7 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ### 2. Frontend Setup (React + Vite)
 
 ```bash
-cd resume_parser/frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -91,9 +91,9 @@ npm run dev
 1. In Render, click **New +** -> **Web Service**.
 2. Select your repository.
 3. Configure settings:
-   - **Name**: `resume-parser-backend`
+   - **Name**: `resumeiq-backend`
    - **Language**: `Python 3`
-   - **Root Directory**: `resume_parser/backend`
+   - **Root Directory**: `backend`
    - **Build Command**: `pip install -r requirements.txt && python -m spacy download en_core_web_sm`
    - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path**: `/api/health`
@@ -101,14 +101,14 @@ npm run dev
    - `PYTHON_VERSION`: `3.11.8`
    - `USE_SENTENCE_TRANSFORMERS`: `false` *(recommended for Render Free Tier 512MB RAM)*
    - `ALLOWED_ORIGINS`: `*`
-5. Click **Create Web Service**. Note your backend URL (e.g. `https://resume-parser-backend.onrender.com`).
+5. Click **Create Web Service**. Note your backend URL (e.g. `https://resumeiq-backend.onrender.com`).
 
 #### Step 2: Deploy Frontend Static Site
 1. In Render, click **New +** -> **Static Site**.
 2. Select your repository.
 3. Configure settings:
-   - **Name**: `resume-parser-frontend`
-   - **Root Directory**: `resume_parser/frontend`
+   - **Name**: `resumeiq-frontend`
+   - **Root Directory**: `frontend`
    - **Build Command**: `npm install && npm run build`
    - **Publish Directory**: `dist`
 4. Under **Redirects/Rewrites**:

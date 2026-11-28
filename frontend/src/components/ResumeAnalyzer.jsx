@@ -18,6 +18,7 @@ export function ResumeAnalyzer({ onResult, screening }) {
   }
 
   const handleSubmit = async () => {
+    
     if (!file || !jd.trim()) return
     const result = await screening.screen(file, jd)
     if (result) onResult(result)
