@@ -5,7 +5,7 @@ export function ProgressSteps({ steps, currentStep, progress }) {
       <div className="progress-bar" style={{ height: 4, marginBottom: 32 }}>
         <div className="progress-fill" style={{
           width: `${progress}%`,
-          background: "linear-gradient(90deg, #6366f1, #06b6d4)"
+          background: "linear-gradient(90deg, #168db5, #64cef5)"
         }} />
       </div>
       {/* Steps */}
@@ -29,15 +29,15 @@ export function ProgressSteps({ steps, currentStep, progress }) {
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 18,
                 background: isDone
-                  ? "rgba(16,185,129,0.15)"
+                  ? "rgba(100,206,245,0.35)"
                   : isCurrent
-                  ? "rgba(99,102,241,0.2)"
-                  : "rgba(255,255,255,0.04)",
+                  ? "rgba(100,206,245,0.2)"
+                  : "rgba(232,248,253,0.75)",
                 border: isDone
-                  ? "2px solid rgba(16,185,129,0.5)"
+                  ? "2px solid rgba(0,0,0,0.35)"
                   : isCurrent
-                  ? "2px solid rgba(99,102,241,0.6)"
-                  : "2px solid rgba(255,255,255,0.06)",
+                  ? "2px solid rgba(22,141,181,0.56)"
+                  : "2px solid rgba(0,0,0,0.14)",
                 transition: "all 0.4s"
               }}>
                 {isDone ? "✓" : step.icon}
@@ -46,14 +46,14 @@ export function ProgressSteps({ steps, currentStep, progress }) {
               <div>
                 <div style={{
                   fontSize: 14, fontWeight: isCurrent ? 700 : 500,
-                  color: isDone ? "#10b981" : isCurrent ? "#a5b4fc" : "var(--text-muted)",
+                  color: isDone ? "var(--text-primary)" : isCurrent ? "var(--accent-primary)" : "var(--text-muted)",
                   transition: "color 0.3s"
                 }}>
                   {step.label}
                 </div>
                 {isCurrent && (
                   <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
-                    <span className="pulse-dot" style={{ display: "inline-block", width: 6, height: 6, background: "#6366f1", borderRadius: "50%", marginRight: 6 }} />
+                    <span className="pulse-dot" style={{ display: "inline-block", width: 6, height: 6, background: "var(--accent-primary)", borderRadius: "50%", marginRight: 6 }} />
                     Processing…
                   </div>
                 )}

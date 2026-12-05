@@ -10,6 +10,7 @@ class ContactInfo(BaseModel):
     phone: Optional[str] = None
     linkedin: Optional[str] = None
     github: Optional[str] = None
+    portfolio: Optional[str] = None
 
 
 class SkillMatchItem(BaseModel):
@@ -22,7 +23,7 @@ class SkillMatchItem(BaseModel):
 
 class ScoreBreakdown(BaseModel):
     final_score: float = Field(..., description="Weighted candidate fit score (0-100%)")
-    semantic_similarity: float = Field(..., description="Sentence transformer semantic score (0-100%)")
+    semantic_similarity: float = Field(..., description="TF-IDF similarity score (0-100%)")
     skill_coverage: float = Field(..., description="Explicit skill match ratio (0-100%)")
     ats_score: float = Field(..., description="ATS structure and keyword score (0-100%)")
 

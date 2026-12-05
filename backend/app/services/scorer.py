@@ -103,7 +103,6 @@ class ScorerService:
         for keyword, score_val in EDUCATION_KEYWORDS.items():
             if keyword in resume_lower:
                 education_pct = max(education_pct, float(score_val))
-                break
 
         # ── 6. Blueprint Weighted Formula ──────────────────────────────────
         final_score = round(

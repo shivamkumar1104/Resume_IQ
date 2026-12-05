@@ -1,8 +1,8 @@
 const TYPE_CONFIG = {
-  CRITICAL_SKILL: { icon: "🚨", color: "#f43f5e", bg: "rgba(244,63,94,0.08)", border: "#f43f5e", cls: "rec-critical", label: "Critical Skill Gap" },
-  ACTION_VERB:    { icon: "⚡", color: "#f59e0b", bg: "rgba(245,158,11,0.08)", border: "#f59e0b", cls: "rec-action",   label: "Action Verbs" },
-  QUANTIFICATION: { icon: "📊", color: "#3b82f6", bg: "rgba(59,130,246,0.08)", border: "#3b82f6", cls: "rec-quant",   label: "Quantification" },
-  FORMATTING:     { icon: "✅", color: "#06b6d4", bg: "rgba(6,182,212,0.08)",  border: "#06b6d4", cls: "rec-format",  label: "ATS Formatting" },
+  CRITICAL_SKILL: { icon: "!", color: "#168db5", bg: "rgba(100,206,245,0.16)", border: "#168db5", cls: "rec-critical", label: "Critical Skill Gap" },
+  ACTION_VERB:    { icon: "↗", color: "#168db5", bg: "rgba(100,206,245,0.16)", border: "#168db5", cls: "rec-action",   label: "Action Verbs" },
+  QUANTIFICATION: { icon: "%", color: "#168db5", bg: "rgba(100,206,245,0.24)", border: "#168db5", cls: "rec-quant",   label: "Quantification" },
+  FORMATTING:     { icon: "✓", color: "#168db5", bg: "rgba(100,206,245,0.24)", border: "#168db5", cls: "rec-format",  label: "ATS Formatting" },
 }
 
 export function RecommendationCard({ type, title, description, suggestion, index }) {
@@ -40,7 +40,7 @@ export function RecommendationCard({ type, title, description, suggestion, index
           </p>
           <div style={{
             fontSize: 13, color: "var(--text-primary)", lineHeight: 1.6,
-            background: "rgba(255,255,255,0.04)", borderRadius: 8,
+            background: "rgba(0,0,0,0.06)", borderRadius: 8,
             padding: "10px 14px",
             borderLeft: `2px solid ${cfg.color}60`
           }}>

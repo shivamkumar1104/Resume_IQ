@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 
 const SCORE_COLORS = {
-  excellent: { stroke: "#10b981", glow: "rgba(16,185,129,0.4)" },
-  good:      { stroke: "#6366f1", glow: "rgba(99,102,241,0.4)" },
-  fair:      { stroke: "#f59e0b", glow: "rgba(245,158,11,0.4)" },
-  poor:      { stroke: "#f43f5e", glow: "rgba(244,63,94,0.4)" },
+  excellent: { stroke: "#168db5", glow: "rgba(22,141,181,0.32)" },
+  good:      { stroke: "#168db5", glow: "rgba(22,141,181,0.32)" },
+  fair:      { stroke: "#64cef5", glow: "rgba(100,206,245,0.4)" },
+  poor:      { stroke: "#64cef5", glow: "rgba(100,206,245,0.4)" },
 }
 
 function getColorTier(score) {
@@ -65,7 +65,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.05)"
+          stroke="rgba(0,0,0,0.12)"
           strokeWidth={12}
         />
         {/* Progress arc */}
@@ -98,7 +98,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
           x={size / 2}
           y={size / 2 + 18}
           textAnchor="middle"
-          fill="rgba(255,255,255,0.4)"
+          fill="rgba(0,0,0,0.55)"
           fontSize={size * 0.07}
           fontWeight="600"
           fontFamily="Inter, sans-serif"
@@ -114,7 +114,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
   )
 }
 
-export function MiniScoreBar({ label, score, color = "#6366f1", delay = 0 }) {
+export function MiniScoreBar({ label, score, color = "#168db5", delay = 0 }) {
   const [width, setWidth] = useState(0)
   useEffect(() => {
     const t = setTimeout(() => setWidth(score), 300 + delay)

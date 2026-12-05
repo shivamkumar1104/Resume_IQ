@@ -1,12 +1,12 @@
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import { screenResume } from "../utils/api.js"
 
 const STEPS = [
-  { id: "extract",  label: "Extracting Text",      icon: "📄" },
-  { id: "skills",   label: "Analyzing Skills",      icon: "🧠" },
-  { id: "scoring",  label: "Computing Scores",      icon: "📊" },
-  { id: "ats",      label: "Running ATS Diagnostics", icon: "🔍" },
-  { id: "complete", label: "Generating Report",     icon: "✨" },
+  { id: "extract",  label: "Extracting Text",      icon: "▤" },
+  { id: "skills",   label: "Analyzing Skills",      icon: "◇" },
+  { id: "scoring",  label: "Computing Scores",      icon: "▥" },
+  { id: "ats",      label: "Running ATS Diagnostics", icon: "⌕" },
+  { id: "complete", label: "Generating Report",     icon: "✧" },
 ]
 
 export function useScreening() {
@@ -15,6 +15,11 @@ export function useScreening() {
   const [error, setError] = useState(null)
   const [currentStep, setCurrentStep] = useState(0)
   const [progress, setProgress] = useState(0)
+  const progressTimerRef = useRef(null)
+
+  useEffect(() => () => {
+    if (progressTimerRef.current) clearInterval(progressTimerRef.current)
+  }, [])
 
   const screen = useCallback(async (file, jobDescription) => {
     setStatus("loading")
@@ -23,35 +28,30 @@ export function useScreening() {
     setCurrentStep(0)
     setProgress(0)
 
-    // Simulate step-by-step progress while request is in flight
-    const stepDurations = [600, 800, 700, 600, 400]
     let stepIndex = 0
 
-    const advanceStep = () => {
+    if (progressTimerRef.current) clearInterval(progressTimerRef.current)
+
+    progressTimerRef.current = setInterval(() => {
       if (stepIndex < STEPS.length - 1) {
         stepIndex++
         setCurrentStep(stepIndex)
         setProgress(Math.round((stepIndex / (STEPS.length - 1)) * 90))
-        if (stepIndex < STEPS.length - 1) {
-          setTimeout(advanceStep, stepDurations[stepIndex])
-        }
       }
-    }
-
-    const timer = setTimeout(advanceStep, stepDurations[0])
+    }, 800)
 
     try {
       const data = await screenResume(file, jobDescription)
-      clearTimeout(timer)
+      clearInterval(progressTimerRef.current)
+      progressTimerRef.current = null
       setCurrentStep(STEPS.length - 1)
       setProgress(100)
-      // Short delay to show 100% before showing results
-      await new Promise(r => setTimeout(r, 400))
       setResult(data)
       setStatus("success")
       return data
     } catch (err) {
-      clearTimeout(timer)
+      clearInterval(progressTimerRef.current)
+      progressTimerRef.current = null
       setError(err.message || "An unexpected error occurred.")
       setStatus("error")
       return null
@@ -59,6 +59,10 @@ export function useScreening() {
   }, [])
 
   const reset = useCallback(() => {
+    if (progressTimerRef.current) {
+      clearInterval(progressTimerRef.current)
+      progressTimerRef.current = null
+    }
     setStatus("idle")
     setResult(null)
     setError(null)

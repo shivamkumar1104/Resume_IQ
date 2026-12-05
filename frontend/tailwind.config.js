@@ -7,9 +7,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#0B0F19",
-        surface: "#111827",
-        primary: "#3B82F6",
+        background: "#edf9fd",
+        surface: "#f8fcfe",
+        primary: "#168db5",
       }
     },
   },

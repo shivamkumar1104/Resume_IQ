@@ -1,10 +1,10 @@
 import { useState } from "react"
 
 const MATCH_CONFIG = {
-  EXACT:      { cls: "chip-exact",      dot: "#10b981", label: "Exact" },
-  SEMANTIC:   { cls: "chip-semantic",   dot: "#f59e0b", label: "Related" },
-  MISSING:    { cls: "chip-missing",    dot: "#f43f5e", label: "Missing" },
-  DISCOVERED: { cls: "chip-discovered", dot: "#8b5cf6", label: "Discovered" },
+  EXACT:      { cls: "chip-exact",      dot: "#64cef5", label: "Exact" },
+  SEMANTIC:   { cls: "chip-semantic",   dot: "#168db5", label: "Related" },
+  MISSING:    { cls: "chip-missing",    dot: "#168db5", label: "Missing" },
+  DISCOVERED: { cls: "chip-discovered", dot: "#64cef5", label: "Discovered" },
 }
 
 export function SkillChip({ skill, matchType = "EXACT", confidence, evidence, category }) {
@@ -42,7 +42,7 @@ export function SkillChip({ skill, matchType = "EXACT", confidence, evidence, ca
           )}
           {evidence && (
             <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--text-secondary)" }}>
-              "{evidence.length > 150 ? evidence.slice(0, 150) + "…" : evidence}"
+              &ldquo;{evidence.length > 150 ? evidence.slice(0, 150) + "…" : evidence}&rdquo;
             </div>
           )}
           <div style={{ marginTop: 6, fontSize: 10, color: cfg.dot, fontWeight: 700 }}>

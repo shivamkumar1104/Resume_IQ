@@ -1,5 +1,6 @@
 """FastAPI Main Server - Resume Intelligence Platform v3.0"""
 
+import logging
 import time
 import os
 from contextlib import asynccontextmanager
@@ -7,14 +8,22 @@ from pathlib import Path
 import sys
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pymongo.errors import PyMongoError
+
+MAX_RESUME_BYTES = 10 * 1024 * 1024
+MAX_JOB_DESCRIPTION_CHARS = 20_000
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
+from app.core.database import (
+    close_mongodb_connection,
+    connect_to_mongodb,
+    save_screening_report,
+)
 from app.services.ingester import extract_text, extract_text_from_pdf
 from app.services.parser import extract_contact_info, extract_experience_years, count_projects
 from app.services.skill_engine import UniversalSkillEngine
-from app.services.semantic_engine import SemanticEngine
 from app.services.scorer import ScorerService
 from app.services.template_engine import TemplateEngine, COMPANY_TEMPLATES
 from app.services.optimizer import ResumeOptimizer
@@ -23,30 +32,44 @@ from app.schemas.screening import ScreeningResult
 
 # Initialize AI engines
 skill_engine = UniversalSkillEngine()
-semantic_engine = SemanticEngine()
 scorer_service = ScorerService()
 template_engine = TemplateEngine()
 optimizer = ResumeOptimizer()
 ats_engine = ATSEngine()
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        semantic_engine.load_model()
-    except Exception as e:
-        print(f"Warning loading semantic engine: {e}")
-    yield
+        try:
+            if await connect_to_mongodb():
+                app.state.database_status = "connected"
+            else:
+                app.state.database_status = "not_configured"
+                logger.warning(
+                    "MONGODB_URI is not configured; screening reports will not be persisted."
+                )
+        except PyMongoError as exc:
+            app.state.database_status = "unavailable"
+            logger.warning(
+                "MongoDB connectivity check failed (%s); reports will not be persisted.",
+                type(exc).__name__,
+            )
+        yield
+    finally:
+        await close_mongodb_connection()
 
 
 app = FastAPI(
     title="Resume Intelligence Platform",
     description="Enterprise-grade AI candidate screening: universal skill intelligence, ATS diagnostics, explainable scoring, and company template engine.",
     version="3.0.0",
-    docs_url=None,
+    docs_url="/api/docs",
     redoc_url=None,
     lifespan=lifespan,
 )
+app.state.database_status = "not_configured"
 
 # Robust CORS configuration: allows all origins by default or specific comma-separated origins from ENV
 allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "*")
@@ -82,7 +105,12 @@ def root():
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "healthy", "service": "Resume Intelligence Platform", "version": "3.0.0"}
+    return {
+        "status": "healthy" if app.state.database_status == "connected" else "degraded",
+        "service": "Resume Intelligence Platform",
+        "version": "3.0.0",
+        "database": app.state.database_status,
+    }
 
 
 @app.get("/api/templates")
@@ -106,20 +134,36 @@ async def screen_candidate(
     """
     start_time = time.time()
 
-    filename_lower = resume.filename.lower()
+    filename = (resume.filename or "").strip()
+    filename_lower = filename.lower()
     if not (filename_lower.endswith(".pdf") or filename_lower.endswith(".docx")):
         raise HTTPException(status_code=400, detail="Only PDF and DOCX resumes are supported.")
 
-    if not job_description.strip():
+    job_description = job_description.strip()
+    if not job_description:
         raise HTTPException(status_code=400, detail="Please provide a valid job description.")
+    if len(job_description) > MAX_JOB_DESCRIPTION_CHARS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Job description exceeds the {MAX_JOB_DESCRIPTION_CHARS:,}-character limit.",
+        )
 
-    pdf_bytes = await resume.read()
+    pdf_bytes = await resume.read(MAX_RESUME_BYTES + 1)
+    if len(pdf_bytes) > MAX_RESUME_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Resume exceeds the 10 MB upload limit.",
+        )
 
     # 1. Text extraction
     try:
-        resume_text = extract_text(pdf_bytes, resume.filename)
-    except Exception as e:
-        raise HTTPException(status_code=422, detail=f"Failed to extract text from resume: {str(e)}")
+        resume_text = extract_text(pdf_bytes, filename)
+    except Exception as exc:
+        logger.warning("Resume text extraction failed for %s: %s", filename, type(exc).__name__)
+        raise HTTPException(
+            status_code=422,
+            detail="Failed to extract text from resume. The file may be encrypted or damaged.",
+        ) from exc
 
     if not resume_text.strip():
         raise HTTPException(status_code=422, detail="Could not extract any text from resume. Ensure it is not a scanned image-only PDF.")
@@ -167,8 +211,8 @@ async def screen_candidate(
 
     elapsed_ms = int((time.time() - start_time) * 1000)
 
-    return {
-        "filename": resume.filename,
+    result = {
+        "filename": filename,
         "contact": contacts,
         "scores": {
             "final_score": evaluation["final_score"],
@@ -187,3 +231,17 @@ async def screen_candidate(
         "recommended_templates": recommended_templates,
         "processing_time_ms": elapsed_ms,
     }
+
+    if app.state.database_status == "connected":
+        try:
+            await save_screening_report(result)
+        except PyMongoError as exc:
+            logger.error("Failed to save screening report (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=503,
+                detail="Could not save the screening report. Please try again later.",
+            ) from exc
+    else:
+        logger.warning("Screening report was not persisted because MongoDB is not configured.")
+
+    return result

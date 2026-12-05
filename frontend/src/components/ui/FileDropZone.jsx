@@ -1,21 +1,47 @@
 import { useState, useRef, useCallback } from "react"
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+
 export function FileDropZone({ onFile, file }) {
   const [dragging, setDragging] = useState(false)
+  const [validationError, setValidationError] = useState("")
   const inputRef = useRef(null)
+
+  const isValidFile = useCallback((candidate) => (
+    candidate &&
+    candidate.size <= MAX_FILE_SIZE &&
+    /\.(pdf|docx)$/i.test(candidate.name)
+  ), [])
 
   const handleDrop = useCallback((e) => {
     e.preventDefault()
     setDragging(false)
     const dropped = e.dataTransfer.files[0]
-    if (dropped && (dropped.name.endsWith(".pdf") || dropped.name.endsWith(".docx"))) {
+    if (isValidFile(dropped)) {
+      setValidationError("")
       onFile(dropped)
+    } else if (dropped) {
+      setValidationError(
+        dropped.size > MAX_FILE_SIZE
+          ? "Resume must be 10 MB or smaller."
+          : "Only PDF and DOCX files are supported.",
+      )
     }
-  }, [onFile])
+  }, [isValidFile, onFile])
 
   const handleChange = (e) => {
     const selected = e.target.files[0]
-    if (selected) onFile(selected)
+    if (isValidFile(selected)) {
+      setValidationError("")
+      onFile(selected)
+    } else if (selected) {
+      setValidationError(
+        selected.size > MAX_FILE_SIZE
+          ? "Resume must be 10 MB or smaller."
+          : "Only PDF and DOCX files are supported.",
+      )
+    }
+    e.target.value = ""
   }
 
   return (
@@ -42,11 +68,11 @@ export function FileDropZone({ onFile, file }) {
         <div>
           <div style={{
             width: 60, height: 60, margin: "0 auto 16px",
-            background: "rgba(16,185,129,0.15)", borderRadius: 14,
+            background: "rgba(100,206,245,0.35)", borderRadius: 14,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 28
-          }}>📄</div>
-          <div style={{ fontWeight: 700, fontSize: 15, color: "#10b981", marginBottom: 4 }}>
+          }}>▤</div>
+          <div style={{ fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 4 }}>
             {file.name}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 14 }}>
@@ -64,13 +90,13 @@ export function FileDropZone({ onFile, file }) {
         <div>
           <div style={{
             width: 64, height: 64, margin: "0 auto 20px",
-            background: dragging ? "rgba(99,102,241,0.2)" : "rgba(99,102,241,0.08)",
-            border: "2px dashed rgba(99,102,241,0.4)",
+            background: dragging ? "rgba(100,206,245,0.32)" : "rgba(100,206,245,0.2)",
+            border: "2px dashed rgba(22,141,181,0.48)",
             borderRadius: 16,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 28, transition: "all 0.2s"
           }}>
-            {dragging ? "✨" : "📥"}
+            {dragging ? "✧" : "↑"}
           </div>
           <div style={{ fontWeight: 700, fontSize: 15, color: "var(--text-primary)", marginBottom: 8 }}>
             {dragging ? "Drop it here!" : "Drop your resume here"}
@@ -81,6 +107,11 @@ export function FileDropZone({ onFile, file }) {
           <button className="btn-secondary" style={{ fontSize: 13 }} onClick={(e) => { e.stopPropagation(); inputRef.current?.click() }}>
             Browse Files
           </button>
+        </div>
+      )}
+      {validationError && (
+        <div style={{ marginTop: 12, color: "var(--accent-primary)", fontSize: 12, fontWeight: 700 }}>
+          {validationError}
         </div>
       )}
     </div>

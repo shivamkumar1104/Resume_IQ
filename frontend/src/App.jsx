@@ -12,8 +12,13 @@ export default function App() {
     setView("analyzer")
   }
 
-  const handleResult = (result) => {
+  const handleResult = () => {
     setView("results")
+  }
+
+  const handleBack = () => {
+    screening.reset()
+    setView("landing")
   }
 
   const handleReset = () => {
@@ -24,7 +29,7 @@ export default function App() {
   return (
     <>
       {view === "landing" && <LandingHero onStart={handleStart} />}
-      {view === "analyzer" && <ResumeAnalyzer screening={screening} onResult={handleResult} />}
+      {view === "analyzer" && <ResumeAnalyzer screening={screening} onResult={handleResult} onBack={handleBack} />}
       {view === "results" && <ResultsDashboard result={screening.result} onReset={handleReset} />}
     </>
   )

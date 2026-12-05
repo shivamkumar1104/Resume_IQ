@@ -11,13 +11,14 @@ ResumeIQ/
 ├── backend/                             # FastAPI Python backend
 │   ├── app/
 │   │   ├── main.py                      # FastAPI application with CORS & lifespan
+│   │   ├── core/database.py             # Async MongoDB connection and report storage
 │   │   ├── services/
 │   │   │   ├── ats_engine.py            # 7-point ATS compliance diagnostics
 │   │   │   ├── ingester.py              # PDF / DOCX text extraction
 │   │   │   ├── optimizer.py             # Grounded Google X-Y-Z improvement tips
 │   │   │   ├── parser.py                # Contact & structural entity extractor
 │   │   │   ├── scorer.py                # Blueprint-weighted fit formula
-│   │   │   ├── semantic_engine.py       # Semantic similarity (ST / TF-IDF)
+│   │   │   ├── semantic_engine.py       # Lightweight TF-IDF similarity
 │   │   │   ├── skill_engine.py          # Universal skill intelligence engine
 │   │   │   └── template_engine.py       # Company resume template matching
 │   │   └── schemas/                     # Pydantic request/response schemas
@@ -62,6 +63,23 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 - Interactive Swagger Docs: `http://localhost:8000/api/docs`
 - Health check: `http://localhost:8000/api/health`
 
+Set `MONGODB_URI` and `MONGODB_DATABASE` in `backend/.env` to enable report persistence.
+If that file does not exist, copy `backend/.env.example` to `backend/.env` first; do not
+overwrite an existing `.env`. The backend loads this file automatically. MongoDB is optional:
+without a URI, the API still starts and screens resumes, but reports are not persisted. The
+`/api/health` response reports the database state and returns `degraded` when reports cannot
+be persisted, while keeping resume analysis available.
+If MongoDB is configured but unreachable, the API also stays available and reports
+`database: "unavailable"` until the connection can be restored.
+
+The backend does not train or download a transformer model. It uses lightweight TF-IDF
+similarity, so the separate DistilBERT training notebook is optional and is not required
+to run this application.
+
+When MongoDB is configured, screening reports are stored in the `screening_reports` collection.
+Raw resume files, extracted contact details, filenames, and job descriptions are not stored.
+The `.env` file is local-only; do not commit database credentials.
+
 ### 2. Frontend Setup (React + Vite)
 
 ```bash
@@ -99,8 +117,9 @@ npm run dev
    - **Health Check Path**: `/api/health`
 4. In **Environment Variables**, add:
    - `PYTHON_VERSION`: `3.11.8`
-   - `USE_SENTENCE_TRANSFORMERS`: `false` *(recommended for Render Free Tier 512MB RAM)*
    - `ALLOWED_ORIGINS`: `*`
+   - `MONGODB_URI`: your MongoDB Atlas connection string *(optional; keep it secret to enable report persistence)*
+   - `MONGODB_DATABASE`: `resumeiq`
 5. Click **Create Web Service**. Note your backend URL (e.g. `https://resumeiq-backend.onrender.com`).
 
 #### Step 2: Deploy Frontend Static Site

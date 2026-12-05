@@ -7,7 +7,7 @@ const JD_PLACEHOLDER = `Paste the job description here...
 Example:
 We are looking for a Senior Full Stack Engineer with 4+ years of experience building scalable web applications using React.js, Node.js, and PostgreSQL. Strong knowledge of REST APIs, Docker, AWS, and CI/CD pipelines required. Experience with TypeScript, Redis, and system design a plus.`
 
-export function ResumeAnalyzer({ onResult, screening }) {
+export function ResumeAnalyzer({ onResult, onBack, screening }) {
   const [file, setFile] = useState(null)
   const [jd, setJd] = useState("")
   const [charCount, setCharCount] = useState(0)
@@ -30,21 +30,21 @@ export function ResumeAnalyzer({ onResult, screening }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       {/* Header bar */}
-      <div style={{
+      <div className="analyzer-header" style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
         padding: "18px 40px",
-        background: "rgba(6,9,19,0.8)", backdropFilter: "blur(20px)",
-        borderBottom: "1px solid rgba(255,255,255,0.05)"
+        background: "rgba(237,249,253,0.92)", backdropFilter: "blur(20px)",
+        borderBottom: "1px solid rgba(0,0,0,0.15)"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{
             width: 32, height: 32, borderRadius: 9,
-            background: "linear-gradient(135deg, #6366f1, #06b6d4)",
+            background: "linear-gradient(135deg, #168db5, #64cef5)",
             display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15
-          }}>🎯</div>
+          }}><span style={{ color: "#fff", fontWeight: 800 }}>R</span></div>
           <span style={{ fontWeight: 800, fontSize: 15 }}>ResumeIQ</span>
         </div>
-        <button className="btn-secondary" style={{ fontSize: 12, padding: "7px 16px" }} onClick={() => screening.reset()}>
+        <button className="btn-secondary" style={{ fontSize: 12, padding: "7px 16px" }} onClick={onBack}>
           ← Back
         </button>
       </div>
@@ -57,12 +57,12 @@ export function ResumeAnalyzer({ onResult, screening }) {
         }}>
           <div style={{
             width: 80, height: 80, borderRadius: 22, marginBottom: 32,
-            background: "linear-gradient(135deg, rgba(99,102,241,0.2), rgba(6,182,212,0.1))",
-            border: "2px solid rgba(99,102,241,0.3)",
+            background: "linear-gradient(135deg, rgba(100,206,245,0.28), rgba(22,141,181,0.12))",
+            border: "2px solid rgba(22,141,181,0.35)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 36, animation: "pulse-dot 2s ease-in-out infinite"
           }}>
-            🧠
+            ◇
           </div>
           <h2 style={{ fontWeight: 800, fontSize: 24, marginBottom: 8, letterSpacing: "-0.02em" }}>
             Analyzing Resume
@@ -78,7 +78,7 @@ export function ResumeAnalyzer({ onResult, screening }) {
         </div>
       ) : (
         /* ── Input Form ── */
-        <div style={{
+        <div className="analyzer-content" style={{
           flex: 1, maxWidth: 1200, width: "100%",
           margin: "0 auto", padding: "48px 32px"
         }}>
@@ -91,7 +91,7 @@ export function ResumeAnalyzer({ onResult, screening }) {
             </p>
           </div>
 
-          <div style={{
+          <div className="analyzer-grid" style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
             gap: 28, marginBottom: 32
@@ -110,15 +110,15 @@ export function ResumeAnalyzer({ onResult, screening }) {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
                 <div className="section-label">Job Description</div>
                 <span style={{
-                  fontSize: 11, color: charCount < 50 ? "var(--accent-rose)" : "var(--text-muted)",
+                  fontSize: 11, color: charCount < 50 ? "var(--accent-warning)" : "var(--text-muted)",
                   fontFamily: "JetBrains Mono, monospace"
                 }}>
                   {charCount} chars {charCount < 50 ? "(min 50)" : "✓"}
                 </span>
               </div>
               <textarea
-                className="input-field"
-                style={{ height: 200, lineHeight: 1.65 }}
+                className="input-field jd-description"
+                style={{ lineHeight: 1.65 }}
                 placeholder={JD_PLACEHOLDER}
                 value={jd}
                 onChange={handleJdChange}
@@ -127,19 +127,19 @@ export function ResumeAnalyzer({ onResult, screening }) {
           </div>
 
           {/* Checklist */}
-          <div style={{
+          <div className="analyzer-checklist" style={{
             display: "flex", gap: 24, marginBottom: 32, flexWrap: "wrap",
             padding: "16px 20px",
-            background: "rgba(255,255,255,0.02)", borderRadius: 12,
-            border: "1px solid rgba(255,255,255,0.05)"
+            background: "rgba(248,252,254,0.82)", borderRadius: 12,
+            border: "1px solid rgba(16,42,54,0.12)"
           }}>
             {[
               { ok: !!file, label: "Resume uploaded" },
               { ok: charCount >= 50, label: "JD entered (50+ chars)" },
             ].map((item, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 14 }}>{item.ok ? "✅" : "⬜"}</span>
-                <span style={{ fontSize: 13, color: item.ok ? "#10b981" : "var(--text-muted)" }}>
+              <div key={i} className="analyzer-checklist-item" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontSize: 14, color: "var(--accent-primary)" }}>{item.ok ? "✓" : "○"}</span>
+                <span style={{ fontSize: 13, color: item.ok ? "var(--text-primary)" : "var(--text-muted)" }}>
                   {item.label}
                 </span>
               </div>
@@ -150,10 +150,10 @@ export function ResumeAnalyzer({ onResult, screening }) {
           {screening.error && (
             <div style={{
               marginBottom: 24, padding: "14px 18px", borderRadius: 10,
-              background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.3)",
-              color: "#fb7185", fontSize: 14
+              background: "rgba(100,206,245,0.18)", border: "1px solid rgba(22,141,181,0.35)",
+              color: "var(--text-primary)", fontSize: 14
             }}>
-              ⚠️ {screening.error}
+              ! {screening.error}
             </div>
           )}
 
@@ -163,14 +163,13 @@ export function ResumeAnalyzer({ onResult, screening }) {
               className="btn-primary"
               style={{
                 fontSize: 16, padding: "16px 56px",
-                opacity: canSubmit ? 1 : 0.4,
                 cursor: canSubmit ? "pointer" : "not-allowed",
                 pointerEvents: canSubmit ? "auto" : "none"
               }}
               onClick={handleSubmit}
               disabled={!canSubmit}
             >
-              🚀 Run Intelligence Analysis
+              ↗ Run Intelligence Analysis
             </button>
           </div>
         </div>
