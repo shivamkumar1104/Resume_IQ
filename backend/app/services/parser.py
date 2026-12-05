@@ -44,21 +44,29 @@ _SECTION_HEADERS = [
     "professional experience",
     "employment",
     "work history",
+    "internship",
+    "internships",
+    "internship experience",
 
     "education",
     "academic background",
+    "academic qualifications",
 
     "skills",
     "technical skills",
     "core competencies",
     "tech stack",
+    "expertise",
 
     "projects",
     "personal projects",
     "key projects",
+    "notable projects",
+    "academic projects",
 
     "certifications",
     "certificates",
+    "professional certifications",
 
     "achievements",
     "awards",
@@ -367,6 +375,80 @@ MONTHS = {
     "december": 12,
 }
 
+_SECTION_KIND_ALIASES = {
+    "summary": None,
+    "professional summary": None,
+    "objective": None,
+    "profile": None,
+    "experience": "experience",
+    "work experience": "experience",
+    "professional experience": "experience",
+    "employment": "experience",
+    "employment history": "experience",
+    "work history": "experience",
+    "experience internships": "experience",
+    "work experience internships": "experience",
+    "professional experience internships": "experience",
+    "internship": "internships",
+    "internships": "internships",
+    "internship experience": "internships",
+    "experience internship": "experience",
+    "education": "education",
+    "academic background": "education",
+    "academic qualifications": "education",
+    "qualifications": "education",
+    "skills": "skills",
+    "technical skills": "skills",
+    "core competencies": "skills",
+    "tech stack": "skills",
+    "expertise": "skills",
+    "projects": "projects",
+    "personal projects": "projects",
+    "key projects": "projects",
+    "notable projects": "projects",
+    "academic projects": "projects",
+    "certifications": None,
+    "certificates": None,
+    "professional certifications": None,
+    "licenses": None,
+    "achievements": None,
+    "awards": None,
+    "publications": None,
+    "languages": None,
+    "interests": None,
+    "volunteer experience": None,
+    "references": None,
+}
+
+_DATE_RANGE_PATTERN = re.compile(
+    r"""
+    (
+        (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|
+        Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|
+        Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|
+        Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{4}
+        |
+        \d{4}
+    )
+    \s*(?:[-–—]|\bto\b)\s*
+    (
+        (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|
+        Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|
+        Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|
+        Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{4}
+        |
+        \d{4}
+        |
+        present
+        |
+        current
+        |
+        now
+    )
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
 
 def _parse_date(value: str) -> Optional[datetime.date]:
     """Parse common resume date formats."""
@@ -404,109 +486,139 @@ def _parse_date(value: str) -> Optional[datetime.date]:
     return None
 
 
-def extract_experience_years(text: str) -> float:
-    """
-    Estimate total experience from date ranges.
+def _normalize_section_heading(line: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9\s]", " ", line)
+    return re.sub(r"\s+", " ", cleaned).strip().lower()
 
-    Supports:
-        2021 - 2024
-        Jan 2021 - Mar 2024
-        January 2022 - Present
-    """
 
-    date_pattern = re.compile(
-        r"""
+def extract_resume_sections(text: str) -> Dict[str, str]:
+    """Extract recognized resume sections without treating their dates as work history."""
+    sections = {
+        "experience": [],
+        "internships": [],
+        "education": [],
+        "skills": [],
+        "projects": [],
+    }
+    active_section = None
+
+    for line in text.splitlines():
+        normalized_heading = _normalize_section_heading(line)
+        if normalized_heading in _SECTION_KIND_ALIASES:
+            section_kind = _SECTION_KIND_ALIASES[normalized_heading]
+            active_section = section_kind
+        elif active_section in sections:
+            sections[active_section].append(line)
+
+    return {
+        section: "\n".join(lines).strip()
+        for section, lines in sections.items()
+    }
+
+
+def _merge_interval_months(intervals: List[tuple]) -> int:
+    """Return unique calendar months covered by date intervals."""
+    month_ranges = sorted(
         (
-            (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|
-            Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|
-            Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|
-            Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{4}
-            |
-            \d{4}
+            start.year * 12 + start.month - 1,
+            end.year * 12 + end.month - 1,
         )
-        \s*[-–—]\s*
-        (
-            (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|
-            Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|
-            Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|
-            Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{4}
-            |
-            \d{4}
-            |
-            present
-            |
-            current
-            |
-            now
-        )
-        """,
-        re.IGNORECASE | re.VERBOSE,
+        for start, end in intervals
     )
+    if not month_ranges:
+        return 0
 
-    intervals = []
-
-    for match in date_pattern.finditer(text):
-
-        start = _parse_date(match.group(1))
-        end = _parse_date(match.group(2))
-
-        if not start or not end:
-            continue
-
-        if end < start:
-            continue
-
-        intervals.append((start, end))
-
-
-    # Remove duplicate intervals
-    intervals = list(set(intervals))
-
-    if not intervals:
-        return 0.0
-
-
-    # Merge overlapping employment periods.
-    intervals.sort()
-
-    merged = []
-
-    current_start, current_end = intervals[0]
-
-    for start, end in intervals[1:]:
-
-        if start <= current_end:
-
-            if end > current_end:
-                current_end = end
-
-        else:
-
-            merged.append(
-                (current_start, current_end)
-            )
-
-            current_start = start
-            current_end = end
-
-    merged.append((current_start, current_end))
-
-
-    # Calculate total months
     total_months = 0
+    current_start, current_end = month_ranges[0]
+    for start, end in month_ranges[1:]:
+        if start <= current_end:
+            current_end = max(current_end, end)
+        else:
+            total_months += current_end - current_start + 1
+            current_start, current_end = start, end
+    return total_months + current_end - current_start + 1
 
-    for start, end in merged:
 
-        months = (
-            (end.year - start.year) * 12
-            + (end.month - start.month)
-            + 1
+def _experience_intervals(section_text: str, internship_section: bool = False) -> tuple:
+    full_time = []
+    internships = []
+    lines = section_text.splitlines()
+
+    for index, line in enumerate(lines):
+        context = " ".join(lines[max(0, index - 1):index + 1])
+        is_internship = internship_section or bool(
+            re.search(r"\bintern(?:ship)?s?\b", context, re.IGNORECASE)
         )
+        for match in _DATE_RANGE_PATTERN.finditer(line):
+            start = _parse_date(match.group(1))
+            end = _parse_date(match.group(2))
+            if not start or not end or end < start:
+                continue
+            (internships if is_internship else full_time).append((start, end))
 
-        total_months += max(months, 0)
+    return full_time, internships
 
 
-    return round(total_months / 12, 1)
+def extract_experience_summary(text: str) -> Dict[str, object]:
+    """Estimate work and internship duration only from their own resume sections."""
+    sections = extract_resume_sections(text)
+    full_time, experience_internships = _experience_intervals(sections["experience"])
+    _, section_internships = _experience_intervals(
+        sections["internships"],
+        internship_section=True,
+    )
+    internships = experience_internships + section_internships
+    total_months = _merge_interval_months(full_time + internships)
+    full_time_months = _merge_interval_months(full_time)
+    internship_months = _merge_interval_months(internships)
+
+    education = sections["education"]
+    is_undergraduate = bool(
+        re.search(
+            r"\b(?:undergraduate|currently\s+pursuing|pursuing|currently\s+enrolled|"
+            r"expected\s+(?:graduation|to\s+graduate)|student)\b",
+            education,
+            re.IGNORECASE,
+        )
+    )
+    if not is_undergraduate:
+        for match in _DATE_RANGE_PATTERN.finditer(education):
+            end = _parse_date(match.group(2))
+            if end and end.year > datetime.date.today().year:
+                is_undergraduate = True
+                break
+
+    if full_time_months and internship_months:
+        experience_label = (
+            f"{full_time_months / 12:.1f} y full-time + "
+            f"{internship_months} mo internships"
+        )
+    elif internship_months:
+        experience_label = f"{internship_months} Month{'s' if internship_months != 1 else ''} (Internships)"
+    elif full_time_months:
+        experience_label = (
+            f"{full_time_months} Months (Work Experience)"
+            if full_time_months < 12
+            else f"{full_time_months / 12:.1f} y"
+        )
+    elif is_undergraduate:
+        experience_label = "Fresher / Undergraduate"
+    else:
+        experience_label = "Fresher"
+
+    return {
+        "experience_years": round(total_months / 12, 1),
+        "experience_months": total_months,
+        "full_time_months": full_time_months,
+        "internship_months": internship_months,
+        "is_undergraduate": is_undergraduate,
+        "experience_label": experience_label,
+    }
+
+
+def extract_experience_years(text: str) -> float:
+    """Return dated work/internship experience, excluding education and projects."""
+    return extract_experience_summary(text)["experience_years"]
 
 
 # ---------------------------------------------------------------------
@@ -520,85 +632,13 @@ def count_projects(text: str) -> int:
     Uses the Projects section and project-like headings.
     """
 
-    lines = [
+    project_lines = [
         line.strip()
-        for line in text.splitlines()
+        for line in extract_resume_sections(text)["projects"].splitlines()
         if line.strip()
     ]
-
-    project_section_start = None
-    project_section_end = None
-
-    # -------------------------------------------------------------
-    # Find Projects section
-    # -------------------------------------------------------------
-
-    section_pattern = re.compile(
-        r"^(projects?|personal projects|key projects)$",
-        re.IGNORECASE,
-    )
-
-    for index, line in enumerate(lines):
-
-        cleaned = re.sub(
-            r"[^a-zA-Z\s]",
-            "",
-            line,
-        ).strip()
-
-        if section_pattern.match(cleaned):
-
-            project_section_start = index
-            break
-
-
-    if project_section_start is None:
+    if not project_lines:
         return 0
-
-
-    # -------------------------------------------------------------
-    # Find next major section
-    # -------------------------------------------------------------
-
-    major_sections = {
-        "experience",
-        "work experience",
-        "education",
-        "skills",
-        "technical skills",
-        "certifications",
-        "achievements",
-        "awards",
-        "publications",
-        "languages",
-        "interests",
-    }
-
-    for index in range(
-        project_section_start + 1,
-        len(lines),
-    ):
-
-        cleaned = re.sub(
-            r"[^a-zA-Z\s]",
-            "",
-            lines[index],
-        ).strip().lower()
-
-        if cleaned in major_sections:
-
-            project_section_end = index
-            break
-
-
-    if project_section_end is None:
-        project_section_end = len(lines)
-
-
-    project_lines = lines[
-        project_section_start + 1:
-        project_section_end
-    ]
 
 
     # -------------------------------------------------------------
@@ -606,6 +646,13 @@ def count_projects(text: str) -> int:
     # -------------------------------------------------------------
 
     project_count = 0
+    description_start = re.compile(
+        r"^(?:a|an|the|my|our|this|these|built|developed|created|implemented|"
+        r"designed|worked|helped|assisted|contributed|added|supported|used|using|"
+        r"led|managed|automated|integrated|deployed|optimized|reduced|increased|"
+        r"analyzed|configured|collaborated|provided|performed)\b",
+        re.IGNORECASE,
+    )
 
     for line in project_lines:
 
@@ -616,9 +663,9 @@ def count_projects(text: str) -> int:
 
         if re.match(
             r"^[A-Z][A-Za-z0-9&\-\s]{2,60}"
-            r"(?:\s*\|.*)?$",
+            r"(?:\s*\|.*|\s*[-–—]\s*.*)?$",
             line,
-        ):
+        ) and not description_start.match(line) and not line.endswith((".", "!", "?")):
 
             # Ignore bullet points
             if not line.startswith(("-", "•", "*")):

@@ -1,209 +1,271 @@
 import { useEffect, useRef, useState } from "react"
+import { LiveDiagnosticPreview } from "./LiveDiagnosticPreview.jsx"
+import { ThemeToggle } from "./ThemeToggle.jsx"
 
-function AnimatedCounter({ target, suffix = "", duration = 2000 }) {
-  const [value, setValue] = useState(0)
-  const ref = useRef(null)
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        let start = null
-        const animate = (ts) => {
-          if (!start) start = ts
-          const p = Math.min((ts - start) / duration, 1)
-          const eased = 1 - Math.pow(1 - p, 3)
-          setValue(Math.round(eased * target))
-          if (p < 1) requestAnimationFrame(animate)
-        }
-        requestAnimationFrame(animate)
-        observer.disconnect()
-      }
-    })
-    if (ref.current) observer.observe(ref.current)
-    return () => observer.disconnect()
-  }, [target, duration])
-  return <span ref={ref}>{value.toLocaleString()}{suffix}</span>
-}
+const VALUE_PROPOSITIONS = [
+  "Beyond Keyword Matching",
+  "Built for Explainable Hiring",
+  "Zero-Hallucination Scoring",
+]
 
 const FEATURES = [
-  { icon: "◎", title: "Universal Skill Extraction", desc: "No whitelists. Detects modern, niche, and emerging tech terms with grounded evidence." },
-  { icon: "▥", title: "Explainable Match Scoring", desc: "Blueprint-weighted formula: Skills 40% + Experience 25% + Projects 20% + Education 5% + Semantic 10%." },
-  { icon: "⌕", title: "Full ATS Diagnostics", desc: "7-point compliance check: sections, action verbs, quantification, keywords, length, and formatting." },
-  { icon: "✧", title: "AI Improvement Engine", desc: "Grounded suggestions using Google X-Y-Z formula — zero hallucination, 100% candidate-verified." },
-  { icon: "▤", title: "Company Template Engine", desc: "Recruiter screening summaries, interview checklists, and shortlist memos — ready to deploy." },
-  { icon: "↯", title: "Fast Processing", desc: "Analyzes resumes with lightweight TF-IDF similarity; no model training or download is required." },
+  {
+    icon: "▥",
+    title: "Explainable Match Scoring",
+    desc: "Every score is traceable: skills 40%, experience 25%, projects 20%, education 5%, semantic fit 10%.",
+    visual: "score",
+    wide: true,
+  },
+  {
+    icon: "⌕",
+    title: "Full ATS Diagnostics",
+    desc: "Seven practical checks for resume structure, action verbs, keywords, length, and formatting.",
+    visual: "ats",
+    wide: true,
+  },
+  {
+    icon: "◎",
+    title: "Universal Skill Extraction",
+    desc: "Finds modern, niche, and emerging skills with grounded evidence from the resume.",
+  },
+  {
+    icon: "✧",
+    title: "Grounded Improvements",
+    desc: "Specific rewrite suggestions tied to candidate evidence, not invented experience.",
+  },
+  {
+    icon: "▤",
+    title: "Company-Ready Reports",
+    desc: "Screening summaries, interview checklists, and role-matched templates in one report.",
+  },
+  {
+    icon: "↯",
+    title: "Fast, Focused Analysis",
+    desc: "Lightweight text and skill analysis—no model download or account required to try it.",
+  },
 ]
 
 const STATS = [
-  { value: 95, suffix: "%", label: "ATS Compatibility Rate" },
-  { value: 5,  suffix: "", label: "Analysis Stages" },
-  { value: 7,  suffix: "", label: "ATS Diagnostic Checks" },
-  { value: 40, suffix: "+", label: "Skill Categories" },
+  { value: 95, suffix: "%", label: "ATS compatibility" },
+  { value: 5, suffix: "", label: "Analysis stages" },
+  { value: 7, suffix: "", label: "ATS diagnostic checks" },
+  { value: 40, suffix: "+", label: "Skill categories" },
 ]
 
-export function LandingHero({ onStart }) {
-  return (
-    <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden" }}>
-      {/* Ambient background blobs */}
-      <div style={{
-        position: "fixed", top: -200, left: -200, width: 700, height: 700,
-        borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(100,206,245,0.26) 0%, transparent 70%)",
-        animation: "float1 18s ease-in-out infinite",
-        pointerEvents: "none", zIndex: 0
-      }} />
-      <div style={{
-        position: "fixed", bottom: -200, right: -100, width: 600, height: 600,
-        borderRadius: "50%",
-        background: "radial-gradient(circle, rgba(100,206,245,0.35) 0%, transparent 70%)",
-        animation: "float2 22s ease-in-out infinite",
-        pointerEvents: "none", zIndex: 0
-      }} />
+function AnimatedCounter({ target, duration = 1400 }) {
+  const [value, setValue] = useState(0)
+  const ref = useRef(null)
 
-      {/* Nav */}
-      <nav className="landing-nav" style={{
-        position: "fixed", top: 0, left: 0, right: 0, zIndex: 50,
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "18px 48px",
-        background: "rgba(237,249,253,0.92)",
-        backdropFilter: "blur(20px)",
-        borderBottom: "1px solid rgba(0,0,0,0.15)"
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{
-            width: 34, height: 34, borderRadius: 10,
-            background: "linear-gradient(135deg, #168db5, #64cef5)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 16
-          }}><span style={{ color: "#fff", fontWeight: 800 }}>R</span></div>
-          <span style={{ fontWeight: 800, fontSize: 16, letterSpacing: "-0.02em" }}>ResumeIQ</span>
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn-primary" style={{ fontSize: 13, padding: "9px 20px" }} onClick={onStart}>
-            Try Now →
-          </button>
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      setValue(target)
+      return undefined
+    }
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target)
+      return undefined
+    }
+
+    let frameId
+    let startedAt
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      const animate = (time) => {
+        if (startedAt === undefined) startedAt = time
+        const progress = Math.min((time - startedAt) / duration, 1)
+        setValue(Math.round((1 - (1 - progress) ** 3) * target))
+        if (progress < 1) frameId = requestAnimationFrame(animate)
+      }
+      frameId = requestAnimationFrame(animate)
+      observer.disconnect()
+    })
+
+    if (ref.current) observer.observe(ref.current)
+    return () => {
+      observer.disconnect()
+      if (frameId !== undefined) cancelAnimationFrame(frameId)
+    }
+  }, [duration, target])
+
+  return <span ref={ref}>{value}</span>
+}
+
+function useTypewriterPhrase() {
+  const [phrase, setPhrase] = useState(VALUE_PROPOSITIONS[0])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined
+
+    let phraseIndex = 0
+    let characterIndex = VALUE_PROPOSITIONS[0].length
+    let deleting = false
+    let timerId
+
+    const tick = () => {
+      const current = VALUE_PROPOSITIONS[phraseIndex]
+      if (!deleting && characterIndex === current.length) {
+        deleting = true
+        timerId = window.setTimeout(tick, 1700)
+        return
+      }
+      if (deleting && characterIndex === 0) {
+        deleting = false
+        phraseIndex = (phraseIndex + 1) % VALUE_PROPOSITIONS.length
+        timerId = window.setTimeout(tick, 250)
+        return
+      }
+
+      characterIndex += deleting ? -1 : 1
+      setPhrase(current.slice(0, characterIndex))
+      timerId = window.setTimeout(tick, deleting ? 28 : 48)
+    }
+
+    timerId = window.setTimeout(tick, 1700)
+    return () => window.clearTimeout(timerId)
+  }, [])
+
+  return phrase
+}
+
+function FeatureVisual({ type }) {
+  if (type === "score") {
+    return (
+      <div className="feature-mini-breakdown" aria-label="Example weighted match breakdown">
+        {[
+          ["Skills", 82, "40%"],
+          ["Experience", 74, "25%"],
+          ["Projects", 91, "20%"],
+        ].map(([label, score, weight]) => (
+          <div className="feature-mini-row" key={label}>
+            <span>{label}</span>
+            <div className="feature-mini-track"><span style={{ width: `${score}%` }} /></div>
+            <strong>{weight}</strong>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (type === "ats") {
+    return (
+      <ul className="feature-mini-checks" aria-label="Example ATS checks">
+        <li><span>✓</span> Clear section headings</li>
+        <li><span>✓</span> Role-aligned keywords</li>
+        <li><span className="check-attention">!</span> Add measurable impact</li>
+      </ul>
+    )
+  }
+
+  return null
+}
+
+function FeatureCard({ feature, index }) {
+  const updateSpotlight = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty("--spotlight-x", `${event.clientX - bounds.left}px`)
+    event.currentTarget.style.setProperty("--spotlight-y", `${event.clientY - bounds.top}px`)
+  }
+
+  return (
+    <article
+      className={`feature-card card fade-in-up${feature.wide ? " feature-card-wide" : ""}`}
+      style={{ animationDelay: `${index * 0.06}s` }}
+      onPointerMove={updateSpotlight}
+    >
+      <div className="feature-card-content">
+        <div className="feature-icon" aria-hidden="true">{feature.icon}</div>
+        <h3>{feature.title}</h3>
+        <p>{feature.desc}</p>
+        <FeatureVisual type={feature.visual} />
+      </div>
+    </article>
+  )
+}
+
+export function LandingHero({ onStart, theme, onToggleTheme }) {
+  const phrase = useTypewriterPhrase()
+
+  return (
+    <div className="landing-page">
+      <div className="hero-ambient" aria-hidden="true" />
+
+      <nav className="landing-nav">
+        <a className="brand-lockup" href="#home" aria-label="ResumeIQ home">
+          <img className="brand-icon" src="/icon_resume_iq.png" alt="" />
+          <span>ResumeIQ</span>
+        </a>
+        <div className="landing-nav-actions">
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <button className="btn-nav-ghost" onClick={onStart}>Try the analyzer <span aria-hidden="true">→</span></button>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="landing-hero" style={{
-        maxWidth: 900, margin: "0 auto",
-        paddingTop: 160, paddingBottom: 80, paddingLeft: 24, paddingRight: 24,
-        textAlign: "center", position: "relative", zIndex: 1
-      }}>
-        {/* Pill badge */}
-        <div className="fade-in-up" style={{
-          display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 32,
-          padding: "7px 18px", borderRadius: 20,
-          background: "rgba(100,206,245,0.2)", border: "1px solid rgba(22,141,181,0.35)"
-        }}>
-          <span style={{ fontSize: 10, fontWeight: 800, color: "var(--text-primary)", textTransform: "uppercase", letterSpacing: "0.1em" }}>
-            Enterprise AI Platform
-          </span>
-          <span style={{ fontSize: 10, color: "var(--text-muted)" }}>v3.0</span>
-        </div>
+      <main>
+        <section id="home" className="landing-hero">
+          <div className="engine-badge fade-in-up">
+            <span className="engine-dot" />
+            <span>v2.4 ENGINE</span>
+          </div>
 
-        <h1 className="fade-in-up fade-in-up-d1" style={{
-          fontSize: "clamp(42px, 7vw, 76px)",
-          fontWeight: 900, lineHeight: 1.05,
-          letterSpacing: "-0.03em", marginBottom: 24
-        }}>
-          <span className="gradient-text">Resume Intelligence</span>
-          <br />
-          <span style={{ color: "var(--text-primary)" }}>Beyond Keyword Matching</span>
-        </h1>
+          <h1 className="fade-in-up fade-in-up-d1">
+            <span className="hero-title">Resume Intelligence</span>
+            <span className="typewriter-line" aria-label={phrase}>
+              <span className="typewriter-phrase">{phrase}</span>
+              <span className="typewriter-caret" aria-hidden="true" />
+            </span>
+          </h1>
 
-        <p className="fade-in-up fade-in-up-d2" style={{
-          fontSize: 18, color: "var(--text-secondary)", lineHeight: 1.7,
-          maxWidth: 620, margin: "0 auto 48px", fontWeight: 400
-        }}>
-          Enterprise-grade AI that dynamically extracts skills, computes explainable match scores,
-          runs full ATS diagnostics, and generates company-ready hiring templates.
-        </p>
-
-        <div className="fade-in-up fade-in-up-d3" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
-          <button className="btn-primary" style={{ fontSize: 16, padding: "16px 40px" }} onClick={onStart}>
-            ↗ Analyze a Resume
-          </button>
-        </div>
-
-        {/* Stats row */}
-        <div className="fade-in-up fade-in-up-d4 landing-stats" style={{
-          display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 1, marginTop: 80,
-          background: "rgba(16,42,54,0.08)", borderRadius: 16,
-          border: "1px solid rgba(16,42,54,0.14)", overflow: "hidden"
-        }}>
-          {STATS.map((s, i) => (
-            <div key={i} style={{
-              padding: "28px 20px", textAlign: "center",
-              background: "rgba(248,252,254,0.92)",
-              borderRight: i < STATS.length - 1 ? "1px solid rgba(16,42,54,0.12)" : "none"
-            }}>
-              <div className="stat-value gradient-text">
-                <AnimatedCounter target={s.value} suffix={s.suffix} />
-              </div>
-              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, fontWeight: 500 }}>
-                {s.label}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Features grid */}
-      <section style={{
-        maxWidth: 1100, margin: "0 auto",
-        padding: "80px 24px", position: "relative", zIndex: 1
-      }}>
-        <div style={{ textAlign: "center", marginBottom: 56 }}>
-          <div className="section-label" style={{ marginBottom: 12 }}>What It Does</div>
-          <h2 style={{ fontSize: "clamp(28px, 4vw, 40px)", fontWeight: 800, letterSpacing: "-0.02em" }}>
-            Every Layer of Intelligence
-          </h2>
-        </div>
-        <div className="feature-grid" style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-          gap: 20
-        }}>
-          {FEATURES.map((f, i) => (
-            <div key={i} className={`card fade-in-up`} style={{
-              padding: 28, animationDelay: `${i * 0.07}s`
-            }}>
-              <div style={{
-                width: 50, height: 50, borderRadius: 14, marginBottom: 18,
-                background: "rgba(100,206,245,0.3)", border: "1px solid rgba(16,42,54,0.12)",
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24,
-                color: "var(--accent-primary)", fontWeight: 700
-              }}>{f.icon}</div>
-              <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>{f.title}</div>
-              <div style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.65 }}>{f.desc}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA Banner */}
-      <section style={{
-        maxWidth: 800, margin: "0 auto 100px",
-        padding: "0 24px", textAlign: "center", position: "relative", zIndex: 1
-      }}>
-        <div className="cta-card" style={{
-          padding: "52px 48px", borderRadius: 24,
-          background: "linear-gradient(135deg, rgba(100,206,245,0.24), rgba(22,141,181,0.12))",
-          border: "1px solid rgba(22,141,181,0.3)"
-        }}>
-          <h2 style={{ fontSize: 32, fontWeight: 800, marginBottom: 16, letterSpacing: "-0.02em" }}>
-            Ready to screen smarter?
-          </h2>
-          <p style={{ fontSize: 16, color: "var(--text-secondary)", marginBottom: 32 }}>
-            Upload any PDF resume and get a full intelligence report in seconds.
+          <p className="hero-description fade-in-up fade-in-up-d2">
+            Deterministic skill extraction and explainable ATS scoring—so every hiring signal has evidence behind it.
           </p>
-          <button className="btn-primary" style={{ fontSize: 16, padding: "16px 44px" }} onClick={onStart}>
-            Start Analysis →
-          </button>
-        </div>
-      </section>
+
+          <div className="hero-actions fade-in-up fade-in-up-d3">
+            <button className="btn-primary hero-cta" onClick={onStart}>
+              Analyze a Resume <span aria-hidden="true">↗</span>
+            </button>
+            <span className="hero-no-login">No account required</span>
+          </div>
+
+          <div className="landing-stats fade-in-up fade-in-up-d4" aria-label="ResumeIQ metrics">
+            {STATS.map((stat) => (
+              <div className="stat-cell" key={stat.label}>
+                <div className="stat-value">
+                  <AnimatedCounter target={stat.value} />
+                  {stat.suffix && <span className="stat-suffix">{stat.suffix}</span>}
+                </div>
+                <div className="stat-label">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <LiveDiagnosticPreview />
+        </section>
+
+        <section className="features-section" aria-labelledby="features-title">
+          <div className="features-heading">
+            <div className="section-label">Evidence at every step</div>
+            <h2 id="features-title">Every Layer of Intelligence</h2>
+            <p>Inspect how the resume turns into clear, actionable hiring signals.</p>
+          </div>
+          <div className="feature-grid">
+            {FEATURES.map((feature, index) => (
+              <FeatureCard key={feature.title} feature={feature} index={index} />
+            ))}
+          </div>
+        </section>
+
+        <section className="cta-section">
+          <div className="cta-card">
+            <div className="section-label">Try ResumeIQ</div>
+            <h2>Make the next hiring decision with evidence.</h2>
+            <p>Paste resume text or upload a PDF/DOCX to run a real analysis—without a login.</p>
+            <button className="btn-primary" onClick={onStart}>
+              Open the analyzer <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+      </main>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import logging
 import time
 import os
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 import sys
@@ -22,7 +23,11 @@ from app.core.database import (
     save_screening_report,
 )
 from app.services.ingester import extract_text, extract_text_from_pdf
-from app.services.parser import extract_contact_info, extract_experience_years, count_projects
+from app.services.parser import (
+    count_projects,
+    extract_contact_info,
+    extract_experience_summary,
+)
 from app.services.skill_engine import UniversalSkillEngine
 from app.services.scorer import ScorerService
 from app.services.template_engine import TemplateEngine, COMPANY_TEMPLATES
@@ -118,27 +123,7 @@ def get_company_templates():
     return {"templates": COMPANY_TEMPLATES}
 
 
-@app.post("/api/screen")
-async def screen_candidate(
-    resume: UploadFile = File(..., description="Candidate PDF or DOCX Resume"),
-    job_description: str = Form(..., description="Target Job Description Text"),
-):
-    """
-    Complete 6-Stage Screening Pipeline:
-    1. Document Ingestion (PDF/DOCX)
-    2. Contact & Name Extraction (SpaCy NER)
-    3. Universal Skill Intelligence (3-tier: Exact / Semantic / Missing)
-    4. Blueprint-Weighted Scoring: Skills(40%) + Exp(25%) + Projects(20%) + Edu(5%) + Semantic(10%)
-    5. Full ATS Diagnostic Engine (7 checks)
-    6. Grounded AI Improvement Suggestions + Template Recommendations
-    """
-    start_time = time.time()
-
-    filename = (resume.filename or "").strip()
-    filename_lower = filename.lower()
-    if not (filename_lower.endswith(".pdf") or filename_lower.endswith(".docx")):
-        raise HTTPException(status_code=400, detail="Only PDF and DOCX resumes are supported.")
-
+def _validate_job_description(job_description: str) -> str:
     job_description = job_description.strip()
     if not job_description:
         raise HTTPException(status_code=400, detail="Please provide a valid job description.")
@@ -147,17 +132,23 @@ async def screen_candidate(
             status_code=413,
             detail=f"Job description exceeds the {MAX_JOB_DESCRIPTION_CHARS:,}-character limit.",
         )
+    return job_description
 
-    pdf_bytes = await resume.read(MAX_RESUME_BYTES + 1)
-    if len(pdf_bytes) > MAX_RESUME_BYTES:
+
+async def _extract_resume_upload(resume: UploadFile) -> tuple:
+    filename = (resume.filename or "").strip()
+    if not any(filename.lower().endswith(extension) for extension in (".pdf", ".docx", ".txt")):
+        raise HTTPException(status_code=400, detail="Only PDF, DOCX, and plain-text resumes are supported.")
+
+    resume_bytes = await resume.read(MAX_RESUME_BYTES + 1)
+    if len(resume_bytes) > MAX_RESUME_BYTES:
         raise HTTPException(
             status_code=413,
             detail="Resume exceeds the 10 MB upload limit.",
         )
 
-    # 1. Text extraction
     try:
-        resume_text = extract_text(pdf_bytes, filename)
+        resume_text = extract_text(resume_bytes, filename)
     except Exception as exc:
         logger.warning("Resume text extraction failed for %s: %s", filename, type(exc).__name__)
         raise HTTPException(
@@ -166,11 +157,35 @@ async def screen_candidate(
         ) from exc
 
     if not resume_text.strip():
-        raise HTTPException(status_code=422, detail="Could not extract any text from resume. Ensure it is not a scanned image-only PDF.")
+        raise HTTPException(
+            status_code=422,
+            detail="Could not extract any text from resume. Ensure it is not a scanned image-only PDF.",
+        )
+    return filename, resume_text
+
+
+@app.post("/api/screen")
+async def screen_candidate(
+    resume: UploadFile = File(..., description="Candidate PDF, DOCX, or plain-text resume"),
+    job_description: str = Form(..., description="Target Job Description Text"),
+):
+    """
+    Complete 6-Stage Screening Pipeline:
+    1. Document Ingestion (PDF/DOCX/plain text)
+    2. Contact & Name Extraction (SpaCy NER)
+    3. Universal Skill Intelligence (3-tier: Exact / Semantic / Missing)
+    4. Blueprint-Weighted Scoring: Skills(40%) + Exp(25%) + Projects(20%) + Edu(5%) + Semantic(10%)
+    5. Full ATS Diagnostic Engine (7 checks)
+    6. Grounded AI Improvement Suggestions + Template Recommendations
+    """
+    start_time = time.time()
+    job_description = _validate_job_description(job_description)
+    filename, resume_text = await _extract_resume_upload(resume)
 
     # 2. Contact & structural metadata
     contacts = extract_contact_info(resume_text)
-    exp_years = extract_experience_years(resume_text)
+    experience = extract_experience_summary(resume_text)
+    exp_years = experience["experience_years"]
     project_count = count_projects(resume_text)
 
     # 3. Skill extraction
@@ -223,6 +238,19 @@ async def screen_candidate(
             "education_score": evaluation.get("education_score", 0),
             "ats_score": ats_report["overall_score"],
             "experience_years_detected": evaluation.get("experience_years_detected", 0),
+            "experience_months_detected": experience["experience_months"],
+            "full_time_months_detected": experience["full_time_months"],
+            "internship_months_detected": experience["internship_months"],
+            "experience_label": experience["experience_label"],
+            "candidate_status": (
+                "Undergraduate"
+                if experience["is_undergraduate"]
+                else "Experienced"
+                if experience["full_time_months"] > 0
+                else "Internship experience"
+                if experience["internship_months"] > 0
+                else "Fresher"
+            ),
             "project_count_detected": evaluation.get("project_count_detected", 0),
         },
         "skills": evaluation["skills"],
@@ -245,3 +273,75 @@ async def screen_candidate(
         logger.warning("Screening report was not persisted because MongoDB is not configured.")
 
     return result
+
+
+@app.post("/api/tailor")
+async def tailor_candidate_resume(
+    resume: UploadFile = File(..., description="Candidate PDF, DOCX, or plain-text resume"),
+    job_description: str = Form(..., description="Target Job Description Text"),
+    confirmed_keywords: str = Form("[]", description="User-verified missing skills to add to the Skills section"),
+):
+    """Return fact-preserving bullet rewrites and a score from the same screening model."""
+    job_description = _validate_job_description(job_description)
+    _, resume_text = await _extract_resume_upload(resume)
+
+    original_experience = extract_experience_summary(resume_text)
+    original_skills = skill_engine.extract_skills_with_evidence(resume_text)
+    jd_skills = skill_engine.extract_skills_with_evidence(job_description)
+    original_evaluation = scorer_service.evaluate_candidate_fit(
+        resume_text=resume_text,
+        jd_text=job_description,
+        resume_skills=original_skills,
+        jd_skills=jd_skills,
+        experience_years=original_experience["experience_years"],
+        project_count=count_projects(resume_text),
+    )
+
+    try:
+        selected_keywords = json.loads(confirmed_keywords)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Verified keywords must be a JSON list.",
+        ) from exc
+    if not isinstance(selected_keywords, list) or not all(
+        isinstance(keyword, str) for keyword in selected_keywords
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Verified keywords must be a list of strings.",
+        )
+    missing_keyword_names = {
+        item["skill"] for item in original_evaluation["skills"]["missing"]
+    }
+    if any(keyword not in missing_keyword_names for keyword in selected_keywords):
+        raise HTTPException(
+            status_code=400,
+            detail="Only missing keywords identified for this resume can be confirmed.",
+        )
+
+    tailored = optimizer.generate_tailored_resume(
+        resume_text,
+        original_evaluation["skills"]["missing"],
+        selected_keywords,
+    )
+    tailored_text = tailored["tailored_text"]
+    tailored_experience = extract_experience_summary(tailored_text)
+    tailored_skills = skill_engine.extract_skills_with_evidence(tailored_text)
+    tailored_evaluation = scorer_service.evaluate_candidate_fit(
+        resume_text=tailored_text,
+        jd_text=job_description,
+        resume_skills=tailored_skills,
+        jd_skills=jd_skills,
+        experience_years=tailored_experience["experience_years"],
+        project_count=count_projects(tailored_text),
+    )
+
+    return {
+        **tailored,
+        "original_score": original_evaluation["final_score"],
+        "projected_score": tailored_evaluation["final_score"],
+        "score_note": (
+            "Heuristic projection using ResumeIQ's scoring model; it is not a guaranteed hiring outcome."
+        ),
+    }

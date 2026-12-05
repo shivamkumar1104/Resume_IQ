@@ -68,7 +68,7 @@ export function FileDropZone({ onFile, file }) {
         <div>
           <div style={{
             width: 60, height: 60, margin: "0 auto 16px",
-            background: "rgba(100,206,245,0.35)", borderRadius: 14,
+            background: "rgba(56,189,248,0.1)", borderRadius: 14,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 28
           }}>▤</div>
@@ -90,8 +90,8 @@ export function FileDropZone({ onFile, file }) {
         <div>
           <div style={{
             width: 64, height: 64, margin: "0 auto 20px",
-            background: dragging ? "rgba(100,206,245,0.32)" : "rgba(100,206,245,0.2)",
-            border: "2px dashed rgba(22,141,181,0.48)",
+            background: dragging ? "rgba(245,158,11,0.1)" : "rgba(56,189,248,0.06)",
+            border: "2px dashed rgba(56,189,248,0.35)",
             borderRadius: 16,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 28, transition: "all 0.2s"
@@ -102,7 +102,7 @@ export function FileDropZone({ onFile, file }) {
             {dragging ? "Drop it here!" : "Drop your resume here"}
           </div>
           <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-            PDF · Max 10 MB
+            PDF or DOCX · Max 10 MB
           </div>
           <button className="btn-secondary" style={{ fontSize: 13 }} onClick={(e) => { e.stopPropagation(); inputRef.current?.click() }}>
             Browse Files

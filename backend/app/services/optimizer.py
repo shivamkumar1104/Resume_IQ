@@ -1,10 +1,135 @@
 """Grounded AI Resume Improvement & Recommendation Engine."""
 
-from typing import List, Dict, Any
+import re
+from typing import List, Dict, Any, Optional
 
 
 class ResumeOptimizer:
     """Generates actionable, grounded resume improvement recommendations."""
+
+    _WEAK_OPENINGS = (
+        (re.compile(r"worked on\b", re.IGNORECASE), "Contributed to"),
+        (re.compile(r"helped with\b", re.IGNORECASE), "Supported"),
+        (re.compile(r"assisted with\b", re.IGNORECASE), "Supported"),
+        (re.compile(r"was responsible for\b", re.IGNORECASE), "Handled"),
+        (re.compile(r"responsible for\b", re.IGNORECASE), "Handled"),
+        (re.compile(r"involved in\b", re.IGNORECASE), "Contributed to"),
+        (re.compile(r"participated in\b", re.IGNORECASE), "Contributed to"),
+    )
+    _SKILLS_HEADING = re.compile(
+        r"^\s*(?:skills|technical skills|core competencies|tech stack|expertise)"
+        r"(?:\s*[:\-]\s*.*)?\s*$",
+        re.IGNORECASE,
+    )
+    _SECTION_HEADING = re.compile(
+        r"^\s*(?:summary|professional summary|objective|profile|experience|"
+        r"work experience|professional experience|employment|work history|"
+        r"internships?|internship experience|education|academic background|"
+        r"projects?|personal projects|key projects|notable projects|"
+        r"certifications?|achievements|awards|publications|languages|interests)"
+        r"\s*[:\-]?\s*$",
+        re.IGNORECASE,
+    )
+
+    def generate_tailored_resume(
+        self,
+        resume_text: str,
+        missing_skills: List[Dict[str, Any]],
+        confirmed_keywords: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Strengthen weak bullet openings without adding unsupported claims."""
+        changes = []
+        tailored_lines = []
+        missing_keyword_names = list(dict.fromkeys(
+            item["skill"]
+            for item in missing_skills
+            if item.get("skill")
+        ))
+        verified_keywords = list(dict.fromkeys(
+            keyword
+            for keyword in (confirmed_keywords or [])
+            if keyword in missing_keyword_names
+        ))
+
+        for line in resume_text.splitlines(keepends=True):
+            content = line.rstrip("\r\n")
+            line_ending = line[len(content):]
+            prefix_match = re.match(r"^(\s*(?:(?:[-*•]|\d+[.)])\s*)?)", content)
+            prefix = prefix_match.group(1) if prefix_match else ""
+            bullet_text = content[len(prefix):]
+
+            for pattern, replacement in self._WEAK_OPENINGS:
+                match = pattern.match(bullet_text)
+                if match:
+                    tailored_line = (
+                        f"{prefix}{replacement}{bullet_text[match.end():]}{line_ending}"
+                    )
+                    changes.append({
+                        "original": content,
+                        "tailored": tailored_line.rstrip("\r\n"),
+                        "reason": "Strengthens the opening verb while preserving the original claim and details.",
+                    })
+                    tailored_lines.append(tailored_line)
+                    break
+            else:
+                tailored_lines.append(line)
+
+        tailored_text = "".join(tailored_lines)
+        if verified_keywords:
+            tailored_text = self._insert_verified_skills(tailored_text, verified_keywords)
+
+        keywords_to_verify = [
+            keyword for keyword in missing_keyword_names if keyword not in verified_keywords
+        ]
+        return {
+            "tailored_text": tailored_text,
+            "changes": changes,
+            "keywords_to_verify": keywords_to_verify,
+            "keywords_added": verified_keywords,
+            "metrics_guidance": (
+                "Add measurable outcomes only when you can verify them; "
+                "no numbers or experience have been invented."
+            ),
+        }
+
+    def _insert_verified_skills(self, resume_text: str, keywords: List[str]) -> str:
+        lines = resume_text.splitlines(keepends=True)
+        heading_index = next(
+            (index for index, line in enumerate(lines) if self._SKILLS_HEADING.match(line.strip())),
+            None,
+        )
+        if heading_index is None:
+            section_start = len(lines)
+            existing_section = ""
+        else:
+            section_start = heading_index + 1
+            section_end = next(
+                (
+                    index
+                    for index in range(section_start, len(lines))
+                    if self._SECTION_HEADING.match(lines[index].strip())
+                ),
+                len(lines),
+            )
+            existing_section = "".join(lines[section_start:section_end]).lower()
+            section_start = section_end
+
+        additions = [
+            keyword for keyword in keywords
+            if keyword.lower() not in existing_section
+        ]
+        if not additions:
+            return resume_text
+
+        skill_line = f"Verified skills: {', '.join(additions)}\n"
+        if heading_index is None:
+            separator = "" if not resume_text or resume_text.endswith("\n") else "\n"
+            return f"{resume_text}{separator}Skills\n{skill_line}"
+
+        if section_start > 0 and not lines[section_start - 1].endswith(("\n", "\r")):
+            skill_line = "\n" + skill_line
+        lines.insert(section_start, skill_line)
+        return "".join(lines)
 
     def generate_recommendations(
         self,
@@ -33,8 +158,8 @@ class ResumeOptimizer:
             recommendations.append({
                 "type": "QUANTIFICATION",
                 "title": "Quantify Achievement Impact (Google X-Y-Z Formula)",
-                "description": "Recruiters and ATS favor bullet points with measurable outcomes (e.g. latency reduced, users served, efficiency gained).",
-                "suggestion": "Rewrite generic bullet points like 'Built API with FastAPI' to 'Architected 10+ REST endpoints with FastAPI, reducing response latency by 25% for 5k active users'."
+                "description": "Recruiters and ATS favor measurable outcomes when those measurements are known and verifiable.",
+                "suggestion": "Add a verified scale or outcome to relevant bullets, such as [measured result] by [verified amount]. Do not estimate or invent metrics."
             })
 
         # 3. Action Verb & Evidence Reinforcement

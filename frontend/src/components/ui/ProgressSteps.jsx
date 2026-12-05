@@ -5,7 +5,7 @@ export function ProgressSteps({ steps, currentStep, progress }) {
       <div className="progress-bar" style={{ height: 4, marginBottom: 32 }}>
         <div className="progress-fill" style={{
           width: `${progress}%`,
-          background: "linear-gradient(90deg, #168db5, #64cef5)"
+          background: "linear-gradient(90deg, #38BDF8, #F59E0B)"
         }} />
       </div>
       {/* Steps */}
@@ -29,15 +29,15 @@ export function ProgressSteps({ steps, currentStep, progress }) {
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 18,
                 background: isDone
-                  ? "rgba(100,206,245,0.35)"
+                  ? "rgba(56,189,248,0.12)"
                   : isCurrent
-                  ? "rgba(100,206,245,0.2)"
-                  : "rgba(232,248,253,0.75)",
+                  ? "rgba(245,158,11,0.12)"
+                  : "var(--bg-panel)",
                 border: isDone
-                  ? "2px solid rgba(0,0,0,0.35)"
+                  ? "2px solid rgba(56,189,248,0.36)"
                   : isCurrent
-                  ? "2px solid rgba(22,141,181,0.56)"
-                  : "2px solid rgba(0,0,0,0.14)",
+                  ? "2px solid rgba(245,158,11,0.5)"
+                  : "2px solid var(--border)",
                 transition: "all 0.4s"
               }}>
                 {isDone ? "✓" : step.icon}

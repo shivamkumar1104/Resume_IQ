@@ -5,6 +5,7 @@ Score = (Skills x 0.40) + (Experience x 0.25) + (Projects x 0.20) + (Education x
 
 from typing import List, Dict, Any
 from app.services.semantic_engine import SemanticEngine
+from app.services.parser import extract_resume_sections
 import re
 
 
@@ -82,26 +83,26 @@ class ScorerService:
             skill_score = (len(exact_matches) * 1.0 + len(semantic_matches) * 0.75) / total_jd
             skill_coverage_pct = round(min(1.0, skill_score) * 100, 2)
         else:
-            skill_coverage_pct = 80.0 if resume_skills else 50.0
+            skill_coverage_pct = 0.0
 
         # ── 3. Experience Score ────────────────────────────────────────────
         jd_exp_match = re.search(r"(\d+)\+?\s*(?:years?|yrs?)", jd_text, re.I)
         required_exp = float(jd_exp_match.group(1)) if jd_exp_match else 2.0
         if experience_years <= 0:
-            experience_pct = 55.0  # neutral fallback if not extracted
+            experience_pct = 0.0
         elif experience_years >= required_exp:
             experience_pct = min(100.0, 70.0 + (experience_years - required_exp) * 5)
         else:
             experience_pct = max(20.0, (experience_years / required_exp) * 70.0)
 
         # ── 4. Projects Score ──────────────────────────────────────────────
-        projects_pct = min(100.0, project_count * 20.0) if project_count > 0 else 50.0
+        projects_pct = min(100.0, project_count * 20.0) if project_count > 0 else 0.0
 
         # ── 5. Education Score ─────────────────────────────────────────────
-        resume_lower = resume_text.lower()
-        education_pct = 30.0  # baseline
+        education_text = extract_resume_sections(resume_text)["education"].lower()
+        education_pct = 0.0
         for keyword, score_val in EDUCATION_KEYWORDS.items():
-            if keyword in resume_lower:
+            if keyword in education_text:
                 education_pct = max(education_pct, float(score_val))
 
         # ── 6. Blueprint Weighted Formula ──────────────────────────────────

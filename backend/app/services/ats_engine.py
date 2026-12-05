@@ -85,13 +85,13 @@ class ATSEngine:
         checks.append({"id": "section_headers", "label": "Standard Section Headers", "score": section_score, "max_score": 20, "status": self._status(section_score, 20), "issues": [f"Missing: {s.title()}" for s in missing_sections], "fix": f"Add standard headings. ATS bots rely on exact heading names.", "found_sections": found_sections, "missing_sections": missing_sections})
 
         quant_score, quant_issues = self._check_quantification(resume_text)
-        checks.append({"id": "quantification", "label": "Quantified Achievements (X-Y-Z Formula)", "score": quant_score, "max_score": 20, "status": self._status(quant_score, 20), "issues": quant_issues, "fix": "Rewrite bullets: 'Accomplished [X] as measured by [Y] by doing [Z]'. E.g. 'Reduced API latency by 40% for 10k daily users by implementing Redis caching.'"})
+        checks.append({"id": "quantification", "label": "Quantified Achievements (X-Y-Z Formula)", "score": quant_score, "max_score": 20, "status": self._status(quant_score, 20), "issues": quant_issues, "fix": "Where accurate, add a verified result, a measured scale, and the action taken. Do not estimate or invent metrics."})
 
         verb_score, verb_issues = self._check_action_verbs(resume_text)
         checks.append({"id": "action_verbs", "label": "Strong Action Verbs", "score": verb_score, "max_score": 15, "status": self._status(verb_score, 15), "issues": verb_issues, "fix": f"Lead bullets with strong engineering verbs: {', '.join(STRONG_ACTION_VERBS[:6])}."})
 
         keyword_score, keyword_issues = self._check_keyword_density(text_lower, jd_text.lower(), candidate_skills or [])
-        checks.append({"id": "keyword_density", "label": "Job Description Keyword Alignment", "score": keyword_score, "max_score": 15, "status": self._status(keyword_score, 15), "issues": keyword_issues, "fix": "Mirror exact keywords from the job description in your Skills and Experience sections."})
+        checks.append({"id": "keyword_density", "label": "Job Description Keyword Alignment", "score": keyword_score, "max_score": 15, "status": self._status(keyword_score, 15), "issues": keyword_issues, "fix": "Use job-description terms in Skills or Experience only when they accurately describe your background."})
 
         length_score, length_issues = self._check_length(word_count)
         checks.append({"id": "resume_length", "label": "Resume Length & Content Density", "score": length_score, "max_score": 10, "status": self._status(length_score, 10), "issues": length_issues, "fix": "Aim for 400-700 words for entry-level, up to 1000 for senior roles."})

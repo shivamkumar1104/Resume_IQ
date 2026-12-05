@@ -6,11 +6,11 @@ const TEMPLATE_ICONS = {
 }
 
 function ScorePill({ score }) {
-  const color = "#168db5"
+  const color = "var(--palette-amber-hover)"
   return (
     <div style={{
       display: "flex", alignItems: "center", gap: 6,
-      background: `${color}18`, border: `1px solid ${color}40`,
+      background: "var(--accent-amber-soft)", border: "1px solid var(--palette-amber-hover)",
       borderRadius: 20, padding: "4px 12px"
     }}>
       <span style={{ fontSize: 11, fontWeight: 800, color, fontFamily: "JetBrains Mono, monospace" }}>
@@ -29,7 +29,7 @@ export function TemplateCard({ name, category, compatibility_score, ats_friendly
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{
             width: 44, height: 44, borderRadius: 12,
-            background: "rgba(100,206,245,0.28)", border: "1px solid rgba(0,0,0,0.18)",
+            background: "var(--accent-cyan-soft)", border: "1px solid var(--palette-cyan)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 22, flexShrink: 0
           }}>
@@ -47,7 +47,7 @@ export function TemplateCard({ name, category, compatibility_score, ats_friendly
           {ats_friendly && (
             <span style={{
               fontSize: 10, fontWeight: 700, color: "var(--text-primary)",
-              background: "rgba(100,206,245,0.24)", border: "1px solid rgba(0,0,0,0.18)",
+              background: "var(--accent-cyan-soft)", border: "1px solid var(--palette-cyan)",
               padding: "2px 8px", borderRadius: 20, textTransform: "uppercase", letterSpacing: "0.05em"
             }}>
               ✓ ATS Friendly

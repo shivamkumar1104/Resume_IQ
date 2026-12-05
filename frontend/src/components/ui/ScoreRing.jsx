@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from "react"
 
 const SCORE_COLORS = {
-  excellent: { stroke: "#168db5", glow: "rgba(22,141,181,0.32)" },
-  good:      { stroke: "#168db5", glow: "rgba(22,141,181,0.32)" },
-  fair:      { stroke: "#64cef5", glow: "rgba(100,206,245,0.4)" },
-  poor:      { stroke: "#64cef5", glow: "rgba(100,206,245,0.4)" },
+  low: { stroke: "var(--score-low)", glow: "rgba(248,113,113,0.2)", soft: "var(--score-low-soft)" },
+  medium: { stroke: "var(--score-medium)", glow: "rgba(251,191,36,0.18)", soft: "var(--score-medium-soft)" },
+  high: { stroke: "var(--score-high)", glow: "rgba(74,222,128,0.2)", soft: "var(--score-high-soft)" },
 }
 
-function getColorTier(score) {
-  if (score >= 80) return SCORE_COLORS.excellent
-  if (score >= 65) return SCORE_COLORS.good
-  if (score >= 45) return SCORE_COLORS.fair
-  return SCORE_COLORS.poor
+export function getScoreColors(score) {
+  if (score > 75) return SCORE_COLORS.high
+  if (score >= 50) return SCORE_COLORS.medium
+  return SCORE_COLORS.low
 }
 
 function getLabel(score) {
@@ -24,11 +22,12 @@ function getLabel(score) {
 export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
   const [animatedScore, setAnimatedScore] = useState(0)
   const animRef = useRef(null)
+  const safeScore = Math.max(0, Math.min(Number(score) || 0, 100))
 
   const radius = (size - 28) / 2
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (animatedScore / 100) * circumference
-  const colors = getColorTier(score)
+  const colors = getScoreColors(safeScore)
 
   useEffect(() => {
     let start = null
@@ -39,7 +38,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
       const progress = Math.min(elapsed / duration, 1)
       // ease-out-cubic
       const eased = 1 - Math.pow(1 - progress, 3)
-      setAnimatedScore(Math.round(eased * score))
+      setAnimatedScore(Math.round(eased * safeScore))
       if (progress < 1) animRef.current = requestAnimationFrame(animate)
     }
     const timeout = setTimeout(() => {
@@ -49,7 +48,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
       clearTimeout(timeout)
       if (animRef.current) cancelAnimationFrame(animRef.current)
     }
-  }, [score])
+  }, [safeScore])
 
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
@@ -65,7 +64,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(0,0,0,0.12)"
+          stroke="var(--border)"
           strokeWidth={12}
         />
         {/* Progress arc */}
@@ -98,7 +97,7 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
           x={size / 2}
           y={size / 2 + 18}
           textAnchor="middle"
-          fill="rgba(0,0,0,0.55)"
+          fill="var(--text-muted)"
           fontSize={size * 0.07}
           fontWeight="600"
           fontFamily="Inter, sans-serif"
@@ -107,32 +106,34 @@ export function ScoreRing({ score = 0, size = 200, label = "Overall Fit" }) {
         </text>
       </svg>
       <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: colors.stroke }}>{getLabel(score)}</div>
+        <div style={{ fontSize: 13, fontWeight: 700, color: colors.stroke }}>{getLabel(safeScore)}</div>
         <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{label}</div>
       </div>
     </div>
   )
 }
 
-export function MiniScoreBar({ label, score, color = "#168db5", delay = 0 }) {
+export function MiniScoreBar({ label, score, color, delay = 0 }) {
   const [width, setWidth] = useState(0)
+  const safeScore = Math.max(0, Math.min(Number(score) || 0, 100))
+  const scoreColor = color || getScoreColors(safeScore).stroke
   useEffect(() => {
-    const t = setTimeout(() => setWidth(score), 300 + delay)
+    const t = setTimeout(() => setWidth(safeScore), 300 + delay)
     return () => clearTimeout(t)
-  }, [score, delay])
+  }, [safeScore, delay])
 
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
         <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>{label}</span>
-        <span style={{ fontSize: 13, color, fontWeight: 700, fontFamily: "JetBrains Mono, monospace" }}>
-          {Math.round(score)}%
+        <span style={{ fontSize: 13, color: scoreColor, fontWeight: 700, fontFamily: "JetBrains Mono, monospace" }}>
+          {Math.round(safeScore)}%
         </span>
       </div>
       <div className="progress-bar">
         <div
           className="progress-fill"
-          style={{ width: `${width}%`, background: `linear-gradient(90deg, ${color}aa, ${color})` }}
+          style={{ width: `${width}%`, background: scoreColor }}
         />
       </div>
     </div>

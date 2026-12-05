@@ -1,8 +1,8 @@
 const TYPE_CONFIG = {
-  CRITICAL_SKILL: { icon: "!", color: "#168db5", bg: "rgba(100,206,245,0.16)", border: "#168db5", cls: "rec-critical", label: "Critical Skill Gap" },
-  ACTION_VERB:    { icon: "↗", color: "#168db5", bg: "rgba(100,206,245,0.16)", border: "#168db5", cls: "rec-action",   label: "Action Verbs" },
-  QUANTIFICATION: { icon: "%", color: "#168db5", bg: "rgba(100,206,245,0.24)", border: "#168db5", cls: "rec-quant",   label: "Quantification" },
-  FORMATTING:     { icon: "✓", color: "#168db5", bg: "rgba(100,206,245,0.24)", border: "#168db5", cls: "rec-format",  label: "ATS Formatting" },
+  CRITICAL_SKILL: { icon: "!", color: "var(--palette-amber-hover)", bg: "var(--accent-amber-soft)", border: "var(--palette-amber-hover)", cls: "rec-critical", label: "Critical Skill Gap" },
+  ACTION_VERB:    { icon: "↗", color: "var(--palette-amber-hover)", bg: "var(--accent-amber-soft)", border: "var(--palette-amber-hover)", cls: "rec-action",   label: "Action Verbs" },
+  QUANTIFICATION: { icon: "%", color: "var(--palette-cyan)", bg: "var(--accent-cyan-soft)", border: "var(--palette-cyan)", cls: "rec-quant",   label: "Quantification" },
+  FORMATTING:     { icon: "✓", color: "var(--palette-cyan)", bg: "var(--accent-cyan-soft)", border: "var(--palette-cyan)", cls: "rec-format",  label: "ATS Formatting" },
 }
 
 export function RecommendationCard({ type, title, description, suggestion, index }) {
@@ -20,7 +20,7 @@ export function RecommendationCard({ type, title, description, suggestion, index
       <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
         <div style={{
           width: 38, height: 38, borderRadius: 10,
-          background: `${cfg.color}22`,
+          background: cfg.bg,
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 18, flexShrink: 0
         }}>
@@ -31,7 +31,7 @@ export function RecommendationCard({ type, title, description, suggestion, index
             <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-primary)" }}>{title}</span>
             <span style={{
               fontSize: 10, fontWeight: 700, color: cfg.color,
-              background: `${cfg.color}20`, border: `1px solid ${cfg.color}40`,
+              background: cfg.bg, border: `1px solid ${cfg.border}`,
               padding: "2px 8px", borderRadius: 20, textTransform: "uppercase", letterSpacing: "0.05em"
             }}>{cfg.label}</span>
           </div>
@@ -40,9 +40,9 @@ export function RecommendationCard({ type, title, description, suggestion, index
           </p>
           <div style={{
             fontSize: 13, color: "var(--text-primary)", lineHeight: 1.6,
-            background: "rgba(0,0,0,0.06)", borderRadius: 8,
+            background: "var(--bg-soft)", borderRadius: 8,
             padding: "10px 14px",
-            borderLeft: `2px solid ${cfg.color}60`
+            borderLeft: `2px solid ${cfg.border}`
           }}>
             <span style={{ color: cfg.color, fontWeight: 700, marginRight: 6 }}>→</span>
             {suggestion}

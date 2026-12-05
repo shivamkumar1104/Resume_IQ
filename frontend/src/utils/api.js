@@ -5,17 +5,20 @@ const baseUrlWithProtocol = /^https?:\/\//i.test(rawBaseUrl)
   : `${/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawBaseUrl) ? "http" : "https"}://${rawBaseUrl}`
 export const BASE_URL = baseUrlWithProtocol.replace(/\/+$/, "")
 
-export async function screenResume(file, jobDescription) {
+async function postResume(endpoint, file, jobDescription, additionalFields = {}) {
   const formData = new FormData()
   formData.append("resume", file)
   formData.append("job_description", jobDescription)
+  for (const [key, value] of Object.entries(additionalFields)) {
+    formData.append(key, value)
+  }
 
   const controller = new AbortController()
   const timeoutId = window.setTimeout(() => controller.abort(), 120_000)
 
   let response
   try {
-    response = await fetch(`${BASE_URL}/api/screen`, {
+    response = await fetch(`${BASE_URL}/api/${endpoint}`, {
       method: "POST",
       body: formData,
       signal: controller.signal,
@@ -38,6 +41,16 @@ export async function screenResume(file, jobDescription) {
   }
 
   return response.json()
+}
+
+export function screenResume(file, jobDescription) {
+  return postResume("screen", file, jobDescription)
+}
+
+export function tailorResume(file, jobDescription, confirmedKeywords = []) {
+  return postResume("tailor", file, jobDescription, {
+    confirmed_keywords: JSON.stringify(confirmedKeywords),
+  })
 }
 
 export async function getTemplates() {

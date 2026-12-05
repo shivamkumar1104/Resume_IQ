@@ -1,14 +1,17 @@
 import { useState } from "react"
 import { FileDropZone } from "./ui/FileDropZone.jsx"
 import { ProgressSteps } from "./ui/ProgressSteps.jsx"
+import { ThemeToggle } from "./ThemeToggle.jsx"
 
 const JD_PLACEHOLDER = `Paste the job description here...
 
 Example:
 We are looking for a Senior Full Stack Engineer with 4+ years of experience building scalable web applications using React.js, Node.js, and PostgreSQL. Strong knowledge of REST APIs, Docker, AWS, and CI/CD pipelines required. Experience with TypeScript, Redis, and system design a plus.`
 
-export function ResumeAnalyzer({ onResult, onBack, screening }) {
+export function ResumeAnalyzer({ onResult, onBack, screening, theme, onToggleTheme }) {
   const [file, setFile] = useState(null)
+  const [resumeText, setResumeText] = useState("")
+  const [inputMode, setInputMode] = useState("file")
   const [jd, setJd] = useState("")
   const [charCount, setCharCount] = useState(0)
 
@@ -18,14 +21,17 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
   }
 
   const handleSubmit = async () => {
-    
-    if (!file || !jd.trim()) return
-    const result = await screening.screen(file, jd)
+    const resumeFile = inputMode === "text"
+      ? new File([resumeText], "resume.txt", { type: "text/plain" })
+      : file
+    if (!resumeFile || !jd.trim()) return
+    const result = await screening.screen(resumeFile, jd)
     if (result) onResult(result)
   }
 
   const isLoading = screening.status === "loading"
-  const canSubmit = file && jd.trim().length >= 50 && !isLoading
+  const hasResume = inputMode === "file" ? Boolean(file) : resumeText.trim().length >= 50
+  const canSubmit = hasResume && jd.trim().length >= 50 && !isLoading
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -33,20 +39,19 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
       <div className="analyzer-header" style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
         padding: "18px 40px",
-        background: "rgba(237,249,253,0.92)", backdropFilter: "blur(20px)",
-        borderBottom: "1px solid rgba(0,0,0,0.15)"
+        background: "var(--bg-glass)", backdropFilter: "blur(12px)",
+        borderBottom: "1px solid var(--border-subtle)"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{
-            width: 32, height: 32, borderRadius: 9,
-            background: "linear-gradient(135deg, #168db5, #64cef5)",
-            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15
-          }}><span style={{ color: "#fff", fontWeight: 800 }}>R</span></div>
+          <img className="brand-icon" src="/icon_resume_iq.png" alt="" />
           <span style={{ fontWeight: 800, fontSize: 15 }}>ResumeIQ</span>
         </div>
-        <button className="btn-secondary" style={{ fontSize: 12, padding: "7px 16px" }} onClick={onBack}>
-          ← Back
-        </button>
+        <div className="header-actions">
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <button className="btn-secondary" style={{ fontSize: 12, padding: "7px 16px" }} onClick={onBack}>
+            ← Back
+          </button>
+        </div>
       </div>
 
       {isLoading ? (
@@ -57,8 +62,8 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
         }}>
           <div style={{
             width: 80, height: 80, borderRadius: 22, marginBottom: 32,
-            background: "linear-gradient(135deg, rgba(100,206,245,0.28), rgba(22,141,181,0.12))",
-            border: "2px solid rgba(22,141,181,0.35)",
+            background: "linear-gradient(135deg, rgba(56,189,248,0.12), rgba(245,158,11,0.12))",
+            border: "2px solid rgba(245,158,11,0.36)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 36, animation: "pulse-dot 2s ease-in-out infinite"
           }}>
@@ -87,7 +92,7 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
               Analyze a <span className="gradient-text">Candidate</span>
             </h1>
             <p style={{ color: "var(--text-muted)", fontSize: 15 }}>
-              Upload a resume and paste the job description to get a full intelligence report
+              Paste resume text or upload a PDF/DOCX, then add a job description for a full report.
             </p>
           </div>
 
@@ -98,11 +103,39 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
           }}>
             {/* Left: Upload */}
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                <div className="section-label">Resume Upload</div>
-                <span style={{ fontSize: 11, color: "var(--accent-primary)", fontWeight: 600 }}>PDF · DOCX</span>
+              <div className="resume-input-heading">
+                <div className="section-label">Resume</div>
+                <div className="resume-mode-switch" role="group" aria-label="Resume input method">
+                  <button
+                    type="button"
+                    className={inputMode === "file" ? "resume-mode-option active" : "resume-mode-option"}
+                    aria-pressed={inputMode === "file"}
+                    onClick={() => setInputMode("file")}
+                  >
+                    Upload PDF/DOCX
+                  </button>
+                  <button
+                    type="button"
+                    className={inputMode === "text" ? "resume-mode-option active" : "resume-mode-option"}
+                    aria-pressed={inputMode === "text"}
+                    onClick={() => setInputMode("text")}
+                  >
+                    Paste text
+                  </button>
+                </div>
               </div>
-              <FileDropZone file={file} onFile={setFile} />
+              {inputMode === "file" ? (
+                <FileDropZone file={file} onFile={setFile} />
+              ) : (
+                <textarea
+                  className="input-field resume-text-input"
+                  placeholder="Paste the resume text here..."
+                  value={resumeText}
+                  maxLength={1_000_000}
+                  onChange={(event) => setResumeText(event.target.value)}
+                  aria-label="Resume text"
+                />
+              )}
             </div>
 
             {/* Right: JD */}
@@ -130,11 +163,11 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
           <div className="analyzer-checklist" style={{
             display: "flex", gap: 24, marginBottom: 32, flexWrap: "wrap",
             padding: "16px 20px",
-            background: "rgba(248,252,254,0.82)", borderRadius: 12,
-            border: "1px solid rgba(16,42,54,0.12)"
+            background: "var(--bg-panel)", borderRadius: 12,
+            border: "1px solid var(--border)"
           }}>
             {[
-              { ok: !!file, label: "Resume uploaded" },
+              { ok: hasResume, label: inputMode === "file" ? "Resume uploaded" : "Resume text added (50+ chars)" },
               { ok: charCount >= 50, label: "JD entered (50+ chars)" },
             ].map((item, i) => (
               <div key={i} className="analyzer-checklist-item" style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -150,7 +183,7 @@ export function ResumeAnalyzer({ onResult, onBack, screening }) {
           {screening.error && (
             <div style={{
               marginBottom: 24, padding: "14px 18px", borderRadius: 10,
-              background: "rgba(100,206,245,0.18)", border: "1px solid rgba(22,141,181,0.35)",
+              background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)",
               color: "var(--text-primary)", fontSize: 14
             }}>
               ! {screening.error}

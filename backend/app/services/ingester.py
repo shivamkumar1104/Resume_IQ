@@ -1,4 +1,4 @@
-"""Document ingestion: extracts raw text from PDF and DOCX files."""
+"""Document ingestion: extracts raw text from PDF, DOCX, and plain-text files."""
 
 import io
 from typing import Union
@@ -38,5 +38,10 @@ def extract_text(file_bytes: bytes, filename: str) -> str:
         return extract_text_from_pdf(file_bytes)
     elif fname_lower.endswith(".docx"):
         return extract_text_from_docx(file_bytes)
+    elif fname_lower.endswith(".txt"):
+        try:
+            return file_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Plain-text resumes must use UTF-8 encoding.") from exc
     else:
-        raise ValueError(f"Unsupported file type: {filename}. Only PDF and DOCX are supported.")
+        raise ValueError(f"Unsupported file type: {filename}. Only PDF, DOCX, and plain text are supported.")

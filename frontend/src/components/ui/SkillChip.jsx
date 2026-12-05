@@ -1,10 +1,10 @@
 import { useState } from "react"
 
 const MATCH_CONFIG = {
-  EXACT:      { cls: "chip-exact",      dot: "#64cef5", label: "Exact" },
-  SEMANTIC:   { cls: "chip-semantic",   dot: "#168db5", label: "Related" },
-  MISSING:    { cls: "chip-missing",    dot: "#168db5", label: "Missing" },
-  DISCOVERED: { cls: "chip-discovered", dot: "#64cef5", label: "Discovered" },
+  EXACT:      { cls: "chip-exact",      dot: "var(--palette-cyan)", label: "Exact" },
+  SEMANTIC:   { cls: "chip-semantic",   dot: "var(--palette-amber-hover)", label: "Related" },
+  MISSING:    { cls: "chip-missing",    dot: "var(--palette-amber-hover)", label: "Missing" },
+  DISCOVERED: { cls: "chip-discovered", dot: "var(--palette-cyan)", label: "Discovered" },
 }
 
 export function SkillChip({ skill, matchType = "EXACT", confidence, evidence, category }) {
