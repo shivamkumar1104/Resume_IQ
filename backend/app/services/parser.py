@@ -59,6 +59,7 @@ _SECTION_HEADERS = [
     "expertise",
 
     "projects",
+    "project",
     "personal projects",
     "key projects",
     "notable projects",
@@ -319,27 +320,11 @@ def detect_sections(text: str) -> Dict[str, bool]:
         for header in _SECTION_HEADERS
     }
 
-    lines = [
-        re.sub(r"[^a-zA-Z\s]", "", line).strip().lower()
-        for line in text.splitlines()
-    ]
-
-    normalized_lines = {
-        re.sub(r"\s+", " ", line)
-        for line in lines
-        if line
-    }
-
     for header in _SECTION_HEADERS:
-
-        normalized_header = re.sub(
-            r"\s+",
-            " ",
-            header.lower(),
+        detected[header] = any(
+            _matches_section_heading(line, (header,))
+            for line in text.splitlines()
         )
-
-        if normalized_header in normalized_lines:
-            detected[header] = True
 
     return detected
 
@@ -392,6 +377,8 @@ _SECTION_KIND_ALIASES = {
     "internship": "internships",
     "internships": "internships",
     "internship experience": "internships",
+    "experience and internships": "internships",
+    "work experience and internships": "internships",
     "experience internship": "experience",
     "education": "education",
     "academic background": "education",
@@ -403,10 +390,13 @@ _SECTION_KIND_ALIASES = {
     "tech stack": "skills",
     "expertise": "skills",
     "projects": "projects",
+    "project": "projects",
     "personal projects": "projects",
     "key projects": "projects",
     "notable projects": "projects",
     "academic projects": "projects",
+    "project experience": "projects",
+    "project work": "projects",
     "certifications": None,
     "certificates": None,
     "professional certifications": None,
@@ -487,8 +477,34 @@ def _parse_date(value: str) -> Optional[datetime.date]:
 
 
 def _normalize_section_heading(line: str) -> str:
+    line = re.sub(r"^\s*(?:[-*•▪]\s*)", "", line)
     cleaned = re.sub(r"[^a-zA-Z0-9\s]", " ", line)
     return re.sub(r"\s+", " ", cleaned).strip().lower()
+
+
+def _matches_section_heading(line: str, aliases: tuple) -> bool:
+    normalized_line = _normalize_section_heading(line)
+    if normalized_line in aliases:
+        return True
+
+    raw_line = re.sub(r"^\s*(?:[-*•▪]\s*)", "", line).strip()
+    for alias in sorted(aliases, key=len, reverse=True):
+        flexible_alias = r"\s+".join(re.escape(part) for part in alias.split())
+        if re.match(
+            rf"^{flexible_alias}\s*[:|–—-]\s*",
+            raw_line,
+            re.IGNORECASE,
+        ):
+            return True
+    return False
+
+
+def has_section_heading(text: str, aliases: List[str]) -> bool:
+    """Check heading lines, not incidental mentions of section names in prose."""
+    return any(
+        _matches_section_heading(line, tuple(alias.lower() for alias in aliases))
+        for line in text.splitlines()
+    )
 
 
 def extract_resume_sections(text: str) -> Dict[str, str]:
@@ -503,10 +519,27 @@ def extract_resume_sections(text: str) -> Dict[str, str]:
     active_section = None
 
     for line in text.splitlines():
-        normalized_heading = _normalize_section_heading(line)
-        if normalized_heading in _SECTION_KIND_ALIASES:
-            section_kind = _SECTION_KIND_ALIASES[normalized_heading]
+        matched_heading = next(
+            (
+                heading
+                for heading in sorted(_SECTION_KIND_ALIASES, key=len, reverse=True)
+                if _matches_section_heading(line, (heading,))
+            ),
+            None,
+        )
+        if matched_heading is not None:
+            section_kind = _SECTION_KIND_ALIASES[matched_heading]
             active_section = section_kind
+            if active_section in sections:
+                heading_pattern = re.compile(
+                    rf"^\s*(?:[-*•▪]\s*)?"
+                    + r"\s+".join(re.escape(part) for part in matched_heading.split())
+                    + r"\s*[:|–—-]\s*(.*?)\s*$",
+                    re.IGNORECASE,
+                )
+                heading_match = heading_pattern.match(line)
+                if heading_match and heading_match.group(1):
+                    sections[active_section].append(heading_match.group(1))
         elif active_section in sections:
             sections[active_section].append(line)
 
@@ -543,18 +576,26 @@ def _experience_intervals(section_text: str, internship_section: bool = False) -
     full_time = []
     internships = []
     lines = section_text.splitlines()
+    role_context = []
 
-    for index, line in enumerate(lines):
-        context = " ".join(lines[max(0, index - 1):index + 1])
+    for line in lines:
+        date_matches = list(_DATE_RANGE_PATTERN.finditer(line))
+        if not date_matches:
+            role_context.append(line)
+            role_context = role_context[-4:]
+            continue
+
+        context = " ".join([*role_context, line])
         is_internship = internship_section or bool(
             re.search(r"\bintern(?:ship)?s?\b", context, re.IGNORECASE)
         )
-        for match in _DATE_RANGE_PATTERN.finditer(line):
+        for match in date_matches:
             start = _parse_date(match.group(1))
             end = _parse_date(match.group(2))
             if not start or not end or end < start:
                 continue
             (internships if is_internship else full_time).append((start, end))
+        role_context = []
 
     return full_time, internships
 
@@ -650,26 +691,55 @@ def count_projects(text: str) -> int:
         r"^(?:a|an|the|my|our|this|these|built|developed|created|implemented|"
         r"designed|worked|helped|assisted|contributed|added|supported|used|using|"
         r"led|managed|automated|integrated|deployed|optimized|reduced|increased|"
-        r"analyzed|configured|collaborated|provided|performed)\b",
+        r"analyzed|configured|collaborated|provided|performed|responsible|"
+        r"experience|education|skills|technologies|tools|tech\s+stack|"
+        r"technologies\s+used)\b",
+        re.IGNORECASE,
+    )
+    action_description_start = re.compile(
+        r"^(?:built|developed|created|implemented|designed|worked|helped|"
+        r"assisted|contributed|added|supported|used|using|led|managed|"
+        r"automated|integrated|deployed|optimized|reduced|increased|analyzed|"
+        r"configured|collaborated|provided|performed|responsible|leveraged|"
+        r"utilized|achieved|delivered|engineered|architected|researched|"
+        r"consists|features|allows|enables)\b",
         re.IGNORECASE,
     )
 
-    for line in project_lines:
+    for index, line in enumerate(project_lines):
+        project_line = re.sub(r"^\s*[-*•▪]\s*", "", line).strip()
 
         # Example:
         # Resume Analyzer
         # AI Resume Parser
         # E-Commerce Platform
 
-        if re.match(
-            r"^[A-Z][A-Za-z0-9&\-\s]{2,60}"
-            r"(?:\s*\|.*|\s*[-–—]\s*.*)?$",
-            line,
-        ) and not description_start.match(line) and not line.endswith((".", "!", "?")):
-
-            # Ignore bullet points
-            if not line.startswith(("-", "•", "*")):
-                project_count += 1
+        matches_title_shape = bool(
+            re.match(r"^[\w][\w .,&()/#+'’|:–—-]{1,120}$", project_line, re.UNICODE)
+        )
+        is_formatted_title = project_line[0].isupper() or any(
+            separator in project_line for separator in ("|", ":", "–", "—")
+        )
+        is_title = (
+            matches_title_shape
+            and is_formatted_title
+            and bool(re.search(r"[A-Za-z]", project_line))
+            and not description_start.match(project_line)
+            and not project_line.endswith((".", "!", "?"))
+        )
+        if not is_title and index + 1 < len(project_lines):
+            next_line = re.sub(r"^\s*[-*•▪]\s*", "", project_lines[index + 1]).strip()
+            is_title = (
+                matches_title_shape
+                and bool(re.search(r"[A-Za-z]", project_line))
+                and not description_start.match(project_line)
+                and not project_line.endswith((".", "!", "?"))
+                and (
+                    action_description_start.match(next_line) is not None
+                )
+            )
+        if is_title:
+            project_count += 1
 
 
     # -------------------------------------------------------------

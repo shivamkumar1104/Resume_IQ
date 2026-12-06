@@ -1,8 +1,8 @@
 {
   "planHash": "24ff232a93f3f870ec355d6879aaaf5ac8e1ab794f9ec79c53ffa8c061d62c42",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-05T20:22:46.3366761Z",
-  "retryCount": 1,
+  "recordedAtUtc": "2026-12-06T06:56:09.2340339Z",
+  "retryCount": 0,
   "resetBaseline": false,
   "complete": true,
   "result": {
@@ -19,8 +19,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "\r\n\u003E resume-screener-frontend@1.0.0 build\r\n\u003E vite build\r\n\r\n\u001B[36mvite v5.4.21 \u001B[32mbuilding for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u001B[32m\u2713\u001B[39m 1486 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\n\u001B[2mdist/\u001B[22m\u001B[32mindex.html                 \u001B[39m\u001B[1m\u001B[2m  1.14 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  0.60 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[35massets/index-BpbkrU3x.css  \u001B[39m\u001B[1m\u001B[2m 32.59 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  7.69 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/index-IjhQ9jsA.js   \u001B[39m\u001B[1m\u001B[2m197.65 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip: 61.54 kB\u001B[22m\r\n\u001B[32m\u2713 built in 9.53s\u001B[39m\r\n",
-        "durationMs": 13504
+        "outputSample": "\r\n\u003E resume-screener-frontend@1.0.0 build\r\n\u003E vite build\r\n\r\n\u001B[36mvite v5.4.21 \u001B[32mbuilding for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u001B[32m\u2713\u001B[39m 1486 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\n\u001B[2mdist/\u001B[22m\u001B[32mindex.html                 \u001B[39m\u001B[1m\u001B[2m  1.14 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  0.60 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[35massets/index-BpbkrU3x.css  \u001B[39m\u001B[1m\u001B[2m 32.59 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  7.69 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/index-DOiW8tsR.js   \u001B[39m\u001B[1m\u001B[2m197.81 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip: 61.60 kB\u001B[22m\r\n\u001B[32m\u2713 built in 11.66s\u001B[39m\r\n",
+        "durationMs": 15514
       },
       {
         "name": "frontend-lint",
@@ -32,7 +32,7 @@
         "skippedReason": null,
         "exitCode": 0,
         "outputSample": "\r\n\u003E resume-screener-frontend@1.0.0 lint\r\n\u003E eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0\r\n\r\n",
-        "durationMs": 5923
+        "durationMs": 5866
       },
       {
         "name": "tests-pass",
@@ -43,8 +43,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "\r\n\u003E resume-screener-frontend@1.0.0 test\r\n\u003E vitest run\r\n\r\n\r\n\u001B[1m\u001B[7m\u001B[36m RUN \u001B[39m\u001B[27m\u001B[22m \u001B[36mv2.1.9 \u001B[39m\u001B[90mC:/Users/hp/OneDrive/Desktop/Projects/Resume_IQ/frontend\u001B[39m\r\n\r\n \u001B[32m\u2713\u001B[39m tests/ScoreRing.test.jsx \u001B[2m(\u001B[22m\u001B[2m1 test\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 7\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m tests/TailoredResumePanel.test.jsx \u001B[2m(\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 80\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m tests/App.test.jsx \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[33m 362\u001B[2mms\u001B[22m\u001B[39m\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m3 passed\u001B[39m\u001B[22m\u001B[90m (3)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m6 passed\u001B[39m\u001B[22m\u001B[90m (6)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 01:52:42\r\n\u001B[2m   Duration \u001B[22m 3.63s\u001B[2m (transform 639ms, setup 0ms, collect 1.71s, tests 449ms, environment 1ms, prepare 4.34s)\u001B[22m\r\n\r\n",
-        "durationMs": 6802,
+        "outputSample": "\r\n\u003E resume-screener-frontend@1.0.0 test\r\n\u003E vitest run\r\n\r\n\r\n\u001B[1m\u001B[7m\u001B[36m RUN \u001B[39m\u001B[27m\u001B[22m \u001B[36mv2.1.9 \u001B[39m\u001B[90mC:/Users/hp/OneDrive/Desktop/Projects/Resume_IQ/frontend\u001B[39m\r\n\r\n \u001B[32m\u2713\u001B[39m tests/ScoreRing.test.jsx \u001B[2m(\u001B[22m\u001B[2m1 test\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 6\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m tests/TailoredResumePanel.test.jsx \u001B[2m(\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 74\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m tests/App.test.jsx \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 118\u001B[2mms\u001B[22m\u001B[39m\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m3 passed\u001B[39m\u001B[22m\u001B[90m (3)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m6 passed\u001B[39m\u001B[22m\u001B[90m (6)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 12:26:00\r\n\u001B[2m   Duration \u001B[22m 3.33s\u001B[2m (transform 696ms, setup 0ms, collect 1.89s, tests 198ms, environment 2ms, prepare 4.26s)\u001B[22m\r\n\r\n",
+        "durationMs": 6611,
         "testResults": {
           "testFramework": "vitest",
           "runnerDetectedFrom": "package_json",
@@ -64,8 +64,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": null,
-        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/png\u0022 href=\u0022/icon_resume_iq.png\u0022 sizes=\u002296x96\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#0B0D11\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022Resume Intelligence Platform \u2014 AI-powered resume screening, skill analysis, ATS diagnostics, and company template recommendations.\u0022 /\u003E\n    \u003Cmeta name=\u0022keywords\u0022 content=\u0022resume screening, AI hiring, ATS checker, skill extraction, job matching\u0022 /\u003E\n    \u003Ctitle\u003EResume Intelligence Platform\u003C/title\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022 /\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin /\u003E\n    \u003Clink href=\u0022https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900\u0026family=JetBrains\u002BMono:wght@400;500\u0026display=swap\u0022 rel=\u0022stylesheet\u0022 /\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx?t=1796502071247\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\r\n",
-        "durationMs": 82
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\n\u003Chtml lang=\u0022en\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/png\u0022 href=\u0022/icon_resume_iq.png\u0022 sizes=\u002296x96\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#0B0D11\u0022 /\u003E\n    \u003Cmeta name=\u0022description\u0022 content=\u0022Resume Intelligence Platform \u2014 AI-powered resume screening, skill analysis, ATS diagnostics, and company template recommendations.\u0022 /\u003E\n    \u003Cmeta name=\u0022keywords\u0022 content=\u0022resume screening, AI hiring, ATS checker, skill extraction, job matching\u0022 /\u003E\n    \u003Ctitle\u003EResume Intelligence Platform\u003C/title\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022 /\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin /\u003E\n    \u003Clink href=\u0022https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900\u0026family=JetBrains\u002BMono:wght@400;500\u0026display=swap\u0022 rel=\u0022stylesheet\u0022 /\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\r\n\n--- server output ---\n\r\n\u003E resume-screener-frontend@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5174\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v5.4.21\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m911\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5174\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 4629
       }
     ],
     "executions": [

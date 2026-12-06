@@ -6,6 +6,7 @@ section hierarchy, and generates high-impact, prioritized fix recommendations.
 
 import re
 from typing import List, Dict, Any, Optional
+from app.services.parser import has_section_heading
 
 STANDARD_SECTIONS = {
     "summary": {
@@ -14,7 +15,7 @@ STANDARD_SECTIONS = {
         "required": False,
     },
     "experience": {
-        "aliases": ["experience", "work experience", "professional experience", "employment", "employment history", "work history"],
+        "aliases": ["experience", "work experience", "professional experience", "employment", "employment history", "work history", "internship", "internships", "internship experience", "experience and internships", "work experience and internships"],
         "weight": 25,
         "required": True,
     },
@@ -29,7 +30,7 @@ STANDARD_SECTIONS = {
         "required": True,
     },
     "projects": {
-        "aliases": ["projects", "personal projects", "key projects", "notable projects", "portfolio"],
+        "aliases": ["project", "projects", "personal projects", "key projects", "notable projects", "portfolio", "project experience", "project work", "academic projects"],
         "weight": 15,
         "required": False,
     },
@@ -81,7 +82,7 @@ class ATSEngine:
         contact_score, contact_issues = self._check_contact(resume_text, contact_info)
         checks.append({"id": "contact_info", "label": "Contact Information", "score": contact_score, "max_score": 15, "status": self._status(contact_score, 15), "issues": contact_issues, "fix": "Include full name, professional email, phone number, city/state, and LinkedIn URL in the header."})
 
-        section_score, found_sections, missing_sections = self._check_sections(text_lower)
+        section_score, found_sections, missing_sections = self._check_sections(resume_text)
         checks.append({"id": "section_headers", "label": "Standard Section Headers", "score": section_score, "max_score": 20, "status": self._status(section_score, 20), "issues": [f"Missing: {s.title()}" for s in missing_sections], "fix": f"Add standard headings. ATS bots rely on exact heading names.", "found_sections": found_sections, "missing_sections": missing_sections})
 
         quant_score, quant_issues = self._check_quantification(resume_text)
@@ -139,13 +140,13 @@ class ATSEngine:
             issues.append("GitHub profile URL missing (recommended for tech roles)")
         return min(score, 15), issues
 
-    def _check_sections(self, text_lower: str) -> tuple:
+    def _check_sections(self, resume_text: str) -> tuple:
         found = []
         missing = []
         for section, config in STANDARD_SECTIONS.items():
             if section == "contact":
                 continue
-            if any(alias in text_lower for alias in config["aliases"]):
+            if has_section_heading(resume_text, config["aliases"]):
                 found.append(section)
             elif config["required"]:
                 missing.append(section)

@@ -158,7 +158,9 @@ function ATSPanel({ ats_report }) {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: 22, color: gradeColor }}>{overall_score}%</div>
-            <div style={{ fontSize: 13, color: "var(--text-muted)" }}>ATS Score · {word_count} words</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)" }}>
+              ATS checklist score · {word_count} words
+            </div>
           </div>
         </div>
         {priority_fixes?.length > 0 && (
@@ -354,6 +356,9 @@ export function ResultsDashboard({
                     }}>{ats_report?.grade || "—"}</strong>
                   </div>
                 </div>
+                <p style={{ marginTop: 10, color: "var(--text-muted)", fontSize: 12, lineHeight: 1.5 }}>
+                  Match score measures fit to this job description. ATS grade measures resume structure and formatting; the two scores are independent.
+                </p>
               </div>
             </div>
           </div>
