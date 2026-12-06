@@ -12,7 +12,15 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.8
       - key: ALLOWED_ORIGINS
-        value: "*"
+        value: https://resumeiq-frontend.onrender.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_COOKIE_SAMESITE
+        value: lax
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DATABASE
@@ -36,4 +44,8 @@ services:
           type: web
           name: resumeiq-backend
           property: host
+      - key: VITE_SITE_URL
+        value: https://resumeiq-frontend.onrender.com
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
 

@@ -7,7 +7,7 @@ import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 import sys
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pymongo.errors import PyMongoError
 
@@ -20,7 +20,13 @@ sys.path.insert(0, str(BASE_DIR))
 from app.core.database import (
     close_mongodb_connection,
     connect_to_mongodb,
+    get_screening_history,
     save_screening_report,
+)
+from app.routes.auth import (
+    get_current_user,
+    get_optional_current_user,
+    router as auth_router,
 )
 from app.services.ingester import extract_text, extract_text_from_pdf
 from app.services.parser import (
@@ -76,25 +82,26 @@ app = FastAPI(
 )
 app.state.database_status = "not_configured"
 
-# Robust CORS configuration: allows all origins by default or specific comma-separated origins from ENV
-allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "*")
-if allowed_origins_env.strip() == "*":
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if origin.strip()
+]
+if not allowed_origins or "*" in allowed_origins:
+    raise RuntimeError(
+        "ALLOWED_ORIGINS must contain explicit frontend origins; wildcard origins are not supported."
     )
-else:
-    allowed_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=allowed_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins= ["https://resume-iq-frontend-zvqb.onrender.com"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
+app.include_router(auth_router)
 
 
 @app.get("/")
@@ -168,6 +175,7 @@ async def _extract_resume_upload(resume: UploadFile) -> tuple:
 async def screen_candidate(
     resume: UploadFile = File(..., description="Candidate PDF, DOCX, or plain-text resume"),
     job_description: str = Form(..., description="Target Job Description Text"),
+    current_user: dict[str, str] | None = Depends(get_optional_current_user),
 ):
     """
     Complete 6-Stage Screening Pipeline:
@@ -260,19 +268,43 @@ async def screen_candidate(
         "processing_time_ms": elapsed_ms,
     }
 
-    if app.state.database_status == "connected":
+    if current_user and app.state.database_status == "connected":
         try:
-            await save_screening_report(result)
+            await save_screening_report(result, user_id=current_user["user_id"])
         except PyMongoError as exc:
             logger.error("Failed to save screening report (%s)", type(exc).__name__)
             raise HTTPException(
                 status_code=503,
                 detail="Could not save the screening report. Please try again later.",
             ) from exc
-    else:
-        logger.warning("Screening report was not persisted because MongoDB is not configured.")
+    elif current_user:
+        logger.warning(
+            "Authenticated screening report was not persisted because MongoDB is unavailable."
+        )
 
     return result
+
+
+@app.get("/api/history")
+async def screening_history(
+    current_user: dict[str, str] = Depends(get_current_user),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    """Return minimized reports owned by the authenticated user."""
+    if app.state.database_status != "connected":
+        raise HTTPException(
+            status_code=503,
+            detail="Screening history is unavailable while the database is disconnected.",
+        )
+    try:
+        reports = await get_screening_history(current_user["user_id"], limit=limit)
+    except (PyMongoError, RuntimeError) as exc:
+        logger.error("Failed to load screening history (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Could not load screening history. Please try again later.",
+        ) from exc
+    return {"reports": reports}
 
 
 @app.post("/api/tailor")

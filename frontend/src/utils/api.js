@@ -22,6 +22,7 @@ async function postResume(endpoint, file, jobDescription, additionalFields = {})
       method: "POST",
       body: formData,
       signal: controller.signal,
+      credentials: "include",
     })
   } catch (error) {
     if (error?.name === "AbortError") {
@@ -53,13 +54,61 @@ export function tailorResume(file, jobDescription, confirmedKeywords = []) {
   })
 }
 
+async function authRequest(path, options = {}) {
+  let response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      credentials: "include",
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+    })
+  } catch {
+    throw new Error("Unable to reach the ResumeIQ server. Check your connection and try again.")
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    const error = new Error(body.detail || `Authentication request failed: ${response.status}`)
+    error.status = response.status
+    throw error
+  }
+  return response.json()
+}
+
+export function loginWithGoogle(credential) {
+  return authRequest("/auth/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
+  })
+}
+
+export async function getAuthProfile() {
+  try {
+    return (await authRequest("/auth/me")).user
+  } catch (error) {
+    if (error.status === 401) return null
+    throw error
+  }
+}
+
+export function logout() {
+  return authRequest("/auth/logout", { method: "POST" })
+}
+
+export function getScreeningHistory(limit = 50) {
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 50, 100))
+  return authRequest(`/api/history?limit=${safeLimit}`)
+}
+
 export async function getTemplates() {
-  const response = await fetch(`${BASE_URL}/api/templates`)
+  const response = await fetch(`${BASE_URL}/api/templates`, { credentials: "include" })
   if (!response.ok) throw new Error("Failed to load templates")
   return response.json()
 }
 
 export async function healthCheck() {
-  const response = await fetch(`${BASE_URL}/api/health`)
+  const response = await fetch(`${BASE_URL}/api/health`, { credentials: "include" })
   return response.ok
 }

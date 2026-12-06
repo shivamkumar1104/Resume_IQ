@@ -41,12 +41,13 @@ async def connect_to_mongodb() -> bool:
     return True
 
 
-async def save_screening_report(result: dict[str, Any]) -> None:
-    """Persist an analysis report without resume text or identifying details."""
+async def save_screening_report(result: dict[str, Any], user_id: str) -> None:
+    """Persist a minimized screening report associated with its authenticated owner."""
     skills = result["skills"]
     skill_fields = ("skill", "category", "match_type", "confidence")
 
     document = {
+        "user_id": user_id,
         "created_at": datetime.now(timezone.utc),
         "scores": result["scores"],
         "skills": {
@@ -66,6 +67,58 @@ async def save_screening_report(result: dict[str, Any]) -> None:
     }
 
     await get_database()["screening_reports"].insert_one(document)
+
+
+async def upsert_google_user(
+    subject: str,
+    email: str,
+    name: str = "",
+    picture: str = "",
+) -> dict[str, str]:
+    """Create or refresh a user keyed by Google's verified immutable subject."""
+    database = get_database()
+    now = datetime.now(timezone.utc)
+    await database["users"].update_one(
+        {"_id": subject},
+        {
+            "$set": {
+                "email": email,
+                "name": name,
+                "picture": picture,
+                "updated_at": now,
+            },
+            "$setOnInsert": {"created_at": now},
+        },
+        upsert=True,
+    )
+    return {"id": subject, "email": email, "name": name, "picture": picture}
+
+
+async def get_screening_history(user_id: str, limit: int = 50) -> list[dict[str, Any]]:
+    """Read only the requesting user's minimized history, newest first."""
+    cursor = (
+        get_database()["screening_reports"]
+        .find(
+            {"user_id": user_id},
+            {
+                "_id": 0,
+                "scores": 1,
+                "skills": 1,
+                "ats_report": 1,
+                "improvements": 1,
+                "recommended_templates": 1,
+                "processing_time_ms": 1,
+                "created_at": 1,
+            },
+        )
+        .sort("created_at", -1)
+        .limit(limit)
+    )
+    reports = []
+    async for report in cursor:
+        report["created_at"] = report["created_at"].isoformat()
+        reports.append(report)
+    return reports
 
 
 async def close_mongodb_connection() -> None:

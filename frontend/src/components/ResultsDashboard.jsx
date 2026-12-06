@@ -246,6 +246,7 @@ export function ResultsDashboard({
   onToggleTheme,
   onTailor,
   tailoring,
+  authControl,
 }) {
   const [activeTab, setActiveTab] = useState("overview")
   const [tailorOpen, setTailorOpen] = useState(false)
@@ -293,6 +294,7 @@ export function ResultsDashboard({
             </span>
           </div>
           <div className="header-actions">
+            {authControl}
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <button className="btn-secondary" style={{ fontSize: 12, padding: "7px 16px" }} onClick={onReset}>
               ← New Analysis

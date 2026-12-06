@@ -183,7 +183,7 @@ function FeatureCard({ feature, index }) {
   )
 }
 
-export function LandingHero({ onStart, theme, onToggleTheme }) {
+export function LandingHero({ onStart, theme, onToggleTheme, authControl }) {
   const phrase = useTypewriterPhrase()
 
   return (
@@ -196,6 +196,7 @@ export function LandingHero({ onStart, theme, onToggleTheme }) {
           <span>ResumeIQ</span>
         </a>
         <div className="landing-nav-actions">
+          {authControl}
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <button className="btn-nav-ghost" onClick={onStart}>Try the analyzer <span aria-hidden="true">→</span></button>
         </div>

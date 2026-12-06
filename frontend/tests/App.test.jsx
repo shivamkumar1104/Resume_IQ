@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, create } from "react-test-renderer"
 import App from "../src/App.jsx"
 
@@ -6,6 +6,14 @@ let renderer
 
 const getText = (node) =>
   node.children.map((child) => (typeof child === "string" ? child : getText(child))).join("")
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: false,
+    status: 401,
+    json: async () => ({ detail: "Not authenticated" }),
+  }))
+})
 
 afterEach(() => {
   if (renderer) {
@@ -32,13 +40,17 @@ it("returns to the landing page when Back is pressed", () => {
     renderer.root.findAllByType("button").find((button) => button.children.join("").includes(label))
 
   act(() => findButton("Analyze a Resume").props.onClick())
-  expect(renderer.root.findAll((node) => node.props.role === "dialog")).toHaveLength(1)
+  expect(renderer.root.findAll(
+    (node) => node.props.role === "dialog" && node.props["aria-label"] === "Resume analysis",
+  )).toHaveLength(1)
   expect(renderer.root.findAllByType("h1").some((heading) => heading.children.join("").includes("Analyze a"))).toBe(true)
   expect(findButton("Paste text")).toBeTruthy()
 
   act(() => findButton("Back").props.onClick())
   expect(findButton("Analyze a Resume")).toBeTruthy()
-  expect(renderer.root.findAll((node) => node.props.role === "dialog")).toHaveLength(0)
+  expect(renderer.root.findAll(
+    (node) => node.props.role === "dialog" && node.props["aria-label"] === "Resume analysis",
+  )).toHaveLength(0)
   expect(renderer.root.findAllByType("h1").some((heading) => getText(heading).includes("Resume Intelligence"))).toBe(true)
 })
 

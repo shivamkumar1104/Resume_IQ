@@ -14,9 +14,8 @@ build/
 .cache/
 
 # Environment variables & local configs
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 
 # IDE & OS
 .vscode/

@@ -23,6 +23,28 @@ class HealthCheckTests(unittest.TestCase):
         self.assertEqual(response.json()["status"], "degraded")
         self.assertEqual(response.json()["database"], "unavailable")
 
+    def test_cors_allows_explicit_local_frontend_with_credentials(self):
+        with (
+            patch("app.main.connect_to_mongodb", new_callable=AsyncMock, return_value=False),
+            patch("app.main.close_mongodb_connection", new_callable=AsyncMock),
+            TestClient(app) as client,
+        ):
+            response = client.options(
+                "/auth/google",
+                headers={
+                    "Origin": "http://localhost:5173",
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "content-type",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.headers["access-control-allow-origin"],
+            "http://localhost:5173",
+        )
+        self.assertEqual(response.headers["access-control-allow-credentials"], "true")
+
     def test_tailoring_applies_only_user_confirmed_missing_skills(self):
         resume_text = (
             "Skills\nPython\n\nExperience\n"

@@ -8,7 +8,14 @@ const JD_PLACEHOLDER = `Paste the job description here...
 Example:
 We are looking for a Senior Full Stack Engineer with 4+ years of experience building scalable web applications using React.js, Node.js, and PostgreSQL. Strong knowledge of REST APIs, Docker, AWS, and CI/CD pipelines required. Experience with TypeScript, Redis, and system design a plus.`
 
-export function ResumeAnalyzer({ onResult, onBack, screening, theme, onToggleTheme }) {
+export function ResumeAnalyzer({
+  onResult,
+  onBack,
+  screening,
+  theme,
+  onToggleTheme,
+  authControl,
+}) {
   const [file, setFile] = useState(null)
   const [resumeText, setResumeText] = useState("")
   const [inputMode, setInputMode] = useState("file")
@@ -47,6 +54,7 @@ export function ResumeAnalyzer({ onResult, onBack, screening, theme, onToggleThe
           <span style={{ fontWeight: 800, fontSize: 15 }}>ResumeIQ</span>
         </div>
         <div className="header-actions">
+          {authControl}
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <button className="btn-secondary" style={{ fontSize: 12, padding: "7px 16px" }} onClick={onBack}>
             ← Back

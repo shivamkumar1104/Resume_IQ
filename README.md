@@ -101,6 +101,9 @@ npm run dev
 5. Render will detect `render.yaml` and configure both the backend web service and the frontend static site automatically!
 6. Click **Apply**.
 
+The Blueprint requires the same Google client ID in backend `GOOGLE_CLIENT_ID` and frontend
+`VITE_GOOGLE_CLIENT_ID`. `MONGODB_URI` is optional if screening history persistence is not needed.
+
 ---
 
 ### Option B: Manual Setup in Render Dashboard
@@ -117,9 +120,13 @@ npm run dev
    - **Health Check Path**: `/api/health`
 4. In **Environment Variables**, add:
    - `PYTHON_VERSION`: `3.11.8`
-   - `ALLOWED_ORIGINS`: `*`
+   - `ALLOWED_ORIGINS`: `https://resumeiq-frontend.onrender.com` (use the exact deployed frontend origin; never use `*`)
    - `MONGODB_URI`: your MongoDB Atlas connection string *(optional; keep it secret to enable report persistence)*
    - `MONGODB_DATABASE`: `resumeiq`
+   - `GOOGLE_CLIENT_ID`: your Google OAuth web client ID *(server-side configuration)*
+   - `JWT_SECRET`: generate a random secret of at least 32 bytes *(keep it server-side)*
+   - `AUTH_COOKIE_SECURE`: `true`
+   - `AUTH_COOKIE_SAMESITE`: `lax`
 5. Click **Create Web Service**. Note your backend URL (e.g. `https://resumeiq-backend.onrender.com`).
 
 #### Step 2: Deploy Frontend Static Site
@@ -136,5 +143,25 @@ npm run dev
    - Action: `Rewrite`
 5. Under **Environment Variables**, add:
    - `VITE_API_URL`: `https://your-backend-name.onrender.com` *(your Backend URL from Step 1)*
+   - `VITE_GOOGLE_CLIENT_ID`: the public Google OAuth client ID used by the backend
+   - `VITE_SITE_URL`: `https://resumeiq-frontend.onrender.com` *(replace with the deployed site origin)*
+   - `VITE_GA_MEASUREMENT_ID`: optional Google Analytics measurement ID (`G-...`); analytics is not loaded until a visitor accepts consent
 6. Click **Create Static Site**.
+
+### Privacy, HTTPS, and search indexing
+
+The Render static site is served over HTTPS. Keep API keys, database URLs, and `JWT_SECRET` in
+backend environment variables; never prefix secrets with `VITE_`, because Vite embeds those values
+in public frontend assets. The repository ignores `.env*` files while keeping `.env.example`
+templates trackable.
+
+The frontend includes `/privacy`, `/terms`, and a custom 404 page, plus `robots.txt` and
+`sitemap.xml`. Update the canonical site URL in `frontend/public/robots.txt`,
+`frontend/public/sitemap.xml`, `frontend/index.html`, and `VITE_SITE_URL` if you use a custom
+domain. The policy contact address is `shivambarnwal1110@gmail.com`. If
+`VITE_GA_MEASUREMENT_ID` is unset, no analytics script or consent banner is shown.
+
+Resume uploads are restricted to PDF/DOCX and 10 MB in the browser, with matching server-side
+validation. Google sign-in verifies credentials server-side; there is no separate public contact
+or password-signup form requiring CAPTCHA.
 
