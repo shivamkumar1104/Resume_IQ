@@ -6,7 +6,7 @@ import { ResultsDashboard } from "./components/ResultsDashboard.jsx"
 import SandRipple, {
   DARK_SAND_COLORS,
   LIGHT_SAND_COLORS,
-} from "./components/animations/sand-ripple.jsx"
+} from "./components/animations/Sand-ripple.jsx"
 import { useScreening } from "./hooks/useScreening.js"
 
 function getInitialTheme() {
