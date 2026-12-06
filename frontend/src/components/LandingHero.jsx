@@ -224,7 +224,7 @@ export function LandingHero({ onStart, theme, onToggleTheme }) {
             <button className="btn-primary hero-cta" onClick={onStart}>
               Analyze a Resume <span aria-hidden="true">↗</span>
             </button>
-            <span className="hero-no-login">No account required</span>
+            {/* <span className="hero-no-login">No account required</span> */}
           </div>
 
           <div className="landing-stats fade-in-up fade-in-up-d4" aria-label="ResumeIQ metrics">
