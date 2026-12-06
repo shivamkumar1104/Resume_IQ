@@ -37,7 +37,12 @@ async def connect_to_mongodb() -> bool:
     if not os.getenv("MONGODB_URI", "").strip():
         return False
 
-    await get_database().command("ping")
+    database = get_database()
+    await database.command("ping")
+    await database["screening_reports"].create_index(
+        [("user_id", 1), ("created_at", -1)],
+        name="screening_history_owner_created",
+    )
     return True
 
 

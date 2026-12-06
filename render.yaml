@@ -12,7 +12,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.8
       - key: ALLOWED_ORIGINS
-        value: https://resumeiq-frontend.onrender.com
+        value: https://resume-iq-frontend-zvqb.onrender.com
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: JWT_SECRET
@@ -20,7 +20,7 @@ services:
       - key: AUTH_COOKIE_SECURE
         value: "true"
       - key: AUTH_COOKIE_SAMESITE
-        value: lax
+        value: none
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_DATABASE
@@ -28,7 +28,7 @@ services:
 
   # ── Frontend Static Site (React + Vite) ────────────────────────────
   - type: web
-    name: resumeiq-frontend
+    name: resume-iq-frontend-zvqb
     runtime: static
     rootDir: frontend
     plan: free
@@ -45,7 +45,9 @@ services:
           name: resumeiq-backend
           property: host
       - key: VITE_SITE_URL
-        value: https://resumeiq-frontend.onrender.com
+        value: https://resume-iq-frontend-zvqb.onrender.com
       - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GA_MEASUREMENT_ID
         sync: false
 

@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.core.database import (
     connect_to_mongodb,
@@ -66,7 +66,11 @@ class SaveScreeningReportTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(await connect_to_mongodb())
 
     async def test_configured_connection_checks_mongodb_ping(self):
-        database = AsyncMock()
+        collection = MagicMock()
+        collection.create_index = AsyncMock()
+        database = MagicMock()
+        database.command = AsyncMock()
+        database.__getitem__.return_value = collection
         with (
             patch.dict("os.environ", {"MONGODB_URI": "mongodb://configured"}),
             patch("app.core.database.get_database", return_value=database),
@@ -74,6 +78,10 @@ class SaveScreeningReportTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await connect_to_mongodb())
 
         database.command.assert_awaited_once_with("ping")
+        collection.create_index.assert_awaited_once_with(
+            [("user_id", 1), ("created_at", -1)],
+            name="screening_history_owner_created",
+        )
 
     async def test_saves_analysis_without_resume_identifiers_or_evidence(self):
         collection = FakeCollection()

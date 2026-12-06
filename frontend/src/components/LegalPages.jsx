@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { SiteFooter } from "./SiteFooter.jsx"
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://resumeiq-frontend.onrender.com")
+const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://resume-iq-frontend-zvqb.onrender.com")
   .trim()
   .replace(/\/+$/, "")
 
